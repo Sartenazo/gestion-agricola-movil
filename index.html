@@ -1,174 +1,386 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#a8415b">
+<title>Gestión Agrícola</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
-<title>Gestión Agrícola · Móvil</title>
-<style>
-:root{--ac:#a8415b;--ac2:#8a3249;--bg:#f6f1f2;--card:#fff;--tx:#2a2124;--mu:#7a6a6f;--br:#e3d6d9;--ok:#2f7d4f;--er:#b3261e}
-*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.35 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:90px}
-header{position:sticky;top:0;z-index:5;background:var(--ac);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
-header h1{font-size:17px;margin:0;flex:1}header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:15px}
-main{padding:12px;max-width:640px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:12px;margin:0 0 12px}
-label{display:block;font-weight:700;margin:10px 0 4px}
-input,select,textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--br);border-radius:9px;background:#fff;color:var(--tx)}
-textarea{min-height:76px}
-.btn{display:block;width:100%;border:0;border-radius:11px;padding:14px;font:700 16px inherit;font-family:inherit;background:var(--ac);color:#fff;margin:8px 0;box-shadow:0 2px 0 var(--ac2),0 3px 6px rgba(0,0,0,.18)}
-.btn.sec{background:#fff;color:var(--ac);border:2px solid var(--ac);box-shadow:none}.btn.pq{display:inline-block;width:auto;padding:9px 14px;font-size:14px}
-.btn.er{background:var(--er);box-shadow:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid .btn{margin:0;padding:18px 8px}
-.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row .mic{flex:0 0 46px}
-.mic{border:1px solid var(--br);background:#fff;border-radius:9px;height:46px;font-size:20px;color:var(--ac)}.mic.on{background:var(--ac);color:#fff}
-.lin{border:1px solid var(--br);border-radius:10px;padding:8px;margin:8px 0;background:#fcf9fa}
-.mu{color:var(--mu);font-size:14px}.ok{color:var(--ok);font-weight:700}.er{color:var(--er);font-weight:700}
-.it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--br)}.it:last-child{border:0}
-.tag{font-size:12px;border-radius:9px;padding:2px 8px;background:#eadadf;color:var(--ac2);white-space:nowrap;align-self:flex-start}.tag.env{background:#d9eddf;color:var(--ok)}
-h2{font-size:18px;margin:6px 0}
-.barra{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--br);padding:8px 12px max(8px,env(safe-area-inset-bottom));z-index:6}
-.barra .btn{margin:0}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:20px;z-index:20;max-width:90%}
-</style></head><body>
-<header><button id="atras" hidden>←</button><h1 id="tit">Gestión Agrícola</h1><button id="sinc" hidden title="Enviar y actualizar">⟳</button></header>
-<main id="app"></main><div id="barra"></div>
-<script>
-(function(){
-'use strict';
-const $=s=>document.querySelector(s),app=$('#app'),K='gamovil_';
-const L=(k,d)=>{try{const v=localStorage.getItem(K+k);return v?JSON.parse(v):d}catch(e){return d}};
-const S=(k,v)=>{try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
-const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const huella=(n,c)=>{const s=String(n||'').trim().toUpperCase()+'|'+String(c||'').trim().toUpperCase();let h=7;for(const ch of s){h=h*131+ch.charCodeAt(0);h=h-Math.floor(h/2147483647)*2147483647}return String(h)};
-function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2600)}
-// ---- estado guardado en el móvil ----
-let cfg=L('cfg',{url:'',nombre:'',codigo:''}),listas=L('listas',null),cola=L('cola',[]),hist=L('hist',[]);
-// la dirección del buzón puede venir en el enlace (?b=...)
-{const p=new URLSearchParams(location.search);if(p.get('b')){cfg.url=p.get('b');S('cfg',cfg);history.replaceState(null,'',location.pathname)}}
-const TIPOS={maquina:'Trabajo con máquina',vendimiadora:'Vendimiadora',cosechadora:'Cosechadora',tratamientos:'Tratamiento',terceros:'Trabajo a terceros',horas:'Mis horas',reparacion:'Avería / reparación'};
-let pantalla='inicio',borr=null,pila=[];
-function ir(p,b){pila.push([pantalla,borr]);pantalla=p;if(b!==undefined)borr=b;pinta();window.scrollTo(0,0)}
-function volver(){if(!pila.length)return;[pantalla,borr]=pila.pop();pinta()}
-$('#atras').onclick=volver;$('#sinc').onclick=()=>sincronizar(true);
-// ---- red ----
-async function pedir(params,post){
-  if(!cfg.url)throw new Error('Falta la dirección del buzón');
-  if(post){const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(post)});return r.json()}
-  const q=new URLSearchParams(params);const r=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+q.toString());return r.json()}
-async function bajarListas(){
-  const r=await pedir({accion:'listas',nombre:cfg.nombre,codigo:cfg.codigo,desde:listas?listas.generado:''});
-  if(!r.ok){if(r.error==='anulado')throw new Error('Tu nombre o código no son correctos, o te han dado de baja.');if(r.error==='sinlistas')throw new Error('La oficina todavía no ha enviado las listas.');throw new Error(r.error||'Error')}
-  if(r.movil&&r.movil.nombre&&r.movil.nombre!==cfg.nombre){cfg.nombre=r.movil.nombre;S('cfg',cfg)}
-  if(r.listas){listas=r.listas;S('listas',listas)}return true}
-async function enviarCola(){
-  if(!cola.length)return 0;
-  const partes=cola.filter(x=>x._k==='parte'),horas=cola.filter(x=>x._k==='horas'),reps=cola.filter(x=>x._k==='reparacion');
-  const limpia=a=>a.map(x=>{const y={...x};delete y._k;return y});
-  const clave=((listas&&listas.moviles||[]).find(m=>m.nombre&&m.nombre.toUpperCase()===cfg.nombre.toUpperCase())||{}).clave||'';
-  const r=await pedir(null,{accion:'partes',datos:{formato:'remision-tareas-partes',version:1,trabajador:cfg.nombre,codigo:cfg.codigo,clave,enviado:new Date().toISOString(),partes:limpia(partes),horas:limpia(horas),reparaciones:limpia(reps)}});
-  if(!r.ok)throw new Error(r.error==='anulado'?'Tu código ya no vale. Avisa a la oficina.':r.error||'No se pudo enviar');
-  const n=cola.length,ahora=new Date().toISOString();cola.forEach(x=>{x._env=ahora});hist=cola.concat(hist).slice(0,60);cola=[];S('cola',cola);S('hist',hist);return n}
-async function sincronizar(avisa){
-  try{const n=await enviarCola();await bajarListas();if(avisa)toast(n?`Enviados ${n} parte(s). Listas al día.`:'Todo al día.');pinta()}
-  catch(e){if(avisa)toast(e.message==='Failed to fetch'?'Sin conexión. Se enviará más tarde.':e.message)}}
-addEventListener('online',()=>sincronizar(false));
-// ---- micrófono (dictado) ----
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function micro(id){const b=document.getElementById('mic'+id),c=document.getElementById(id);if(!SR){b.style.display='none';return}
-  b.onclick=()=>{const r=new SR();r.lang='es-ES';r.interimResults=false;b.classList.add('on');r.onresult=e=>{const t=e.results[0][0].transcript;c.value=(c.value?c.value+' ':'')+t;c.dispatchEvent(new Event('input'))};r.onend=()=>b.classList.remove('on');r.onerror=()=>b.classList.remove('on');try{r.start()}catch(e){b.classList.remove('on')}}}
-function campoTexto(id,val,multi){return `<div class="row">${multi?`<textarea id="${id}">${esc(val)}</textarea>`:`<input id="${id}" value="${esc(val)}">`}<button type="button" class="mic" id="mic${id}" title="Dictar">🎤</button></div>`}
-// al salir el teclado, el campo sube arriba para no tapar los desplegables
-document.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))setTimeout(()=>e.target.scrollIntoView({block:'start',behavior:'smooth'}),250)});
-// ---- pantallas ----
-function opts(arr,sel,vac){return (vac?'<option value="">— elegir —</option>':'')+arr.map(x=>{const v=typeof x==='object'?x.nombre:x;return `<option${v===sel?' selected':''}>${esc(v)}</option>`}).join('')}
-function cab(t,atras,sinc){$('#tit').textContent=t;$('#atras').hidden=!atras;$('#sinc').hidden=!sinc}
-function pinta(){
-  $('#barra').innerHTML='';
-  if(!cfg.url||!cfg.nombre||!listas)return pLogin();
-  ({inicio:pInicio,form:pForm,mis:pMis,ver:pVer})[pantalla]();}
-function pLogin(){cab('Gestión Agrícola',false,false);
-  app.innerHTML=`<div class="card"><h2>Entrar</h2><p class="mu">Escribe tu nombre y el código que te ha dado la oficina.</p>
-  ${cfg.url?'':`<label>Dirección del buzón</label><input id="lu" placeholder="https://script.google.com/…/exec" value="">`}
-  <label>Nombre</label><input id="ln" value="${esc(cfg.nombre)}" autocapitalize="characters"><label>Código</label><input id="lc" value="${esc(cfg.codigo)}" autocapitalize="characters">
-  <button class="btn" id="le">Entrar</button><div id="lm" class="er"></div></div>`;
-  $('#le').onclick=async()=>{const m=$('#lm');m.textContent='';const u=$('#lu');if(u)cfg.url=u.value.trim();cfg.nombre=$('#ln').value.trim();cfg.codigo=$('#lc').value.trim();
-    if(!cfg.url||!cfg.nombre||!cfg.codigo){m.textContent='Rellena todo.';return}
-    m.className='mu';m.textContent='Comprobando…';try{listas=null;await bajarListas();S('cfg',cfg);m.textContent='';pantalla='inicio';pila=[];pinta()}catch(e){m.className='er';m.textContent=e.message==='Failed to fetch'?'No hay conexión con la oficina.':e.message}}}
-function pInicio(){cab('Hola, '+cfg.nombre,false,true);
-  const bt=(t,l)=>`<button class="btn" data-n="${t}">${l}</button>`;
-  app.innerHTML=`<div class="grid">${['maquina','vendimiadora','cosechadora','tratamientos','terceros','horas'].map(t=>bt(t,TIPOS[t])).join('')}</div>
-  <button class="btn sec" data-n="reparacion" style="margin-top:12px">${TIPOS.reparacion}</button>
-  <div class="card" style="margin-top:12px"><div class="it" style="border:0"><div><b>Pendientes de enviar:</b> <span class="${cola.length?'er':'ok'}">${cola.length}</span><div class="mu">Listas: ${listas&&listas.generado?esc(listas.generado.replace('T',' ').slice(0,16)):'—'}</div></div><button class="btn pq" id="env">Enviar</button></div>
-  <button class="btn sec" id="mis">Mis partes</button><button class="btn sec" id="sal" style="margin-bottom:0">Cambiar de usuario</button></div>`;
-  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>ir('form',nuevo(b.dataset.n)));
-  $('#env').onclick=()=>sincronizar(true);$('#mis').onclick=()=>ir('mis');
-  $('#sal').onclick=()=>{if(cola.length&&!confirm('Hay partes sin enviar que se perderían. ¿Salir igualmente?'))return;cfg.nombre='';cfg.codigo='';S('cfg',cfg);listas=null;S('listas',null);pinta()}}
-function nuevo(t){return{_k:t==='horas'?'horas':t==='reparacion'?'reparacion':'parte',id:uid(),tipo:t,fecha:hoy(),lineas:[],productos:[],creado_movil:new Date().toISOString()}}
-function parcelasDe(emp){const e=(listas.cat_empresas||[]).find(x=>x.nombre===emp);return e?(listas.cat_parcelas||[]).filter(p=>p.id_empresa===e.id):[]}
-function rotP(p){return `Pol ${p.poligono} · Parc ${p.parcela}${p.paraje?' · '+p.paraje:''}${p.tipo_cultivo?' ('+p.tipo_cultivo+')':''}`}
-function pForm(){const b=borr,t=b.tipo;cab(TIPOS[t],true,false);let h='<div class="card">';
-  h+=`<label>Fecha</label><input type="date" id="f_fecha" value="${esc(b.fecha)}">`;
-  if(t==='horas'){h+=`<div class="row"><div><label>Entrada</label><input type="time" id="f_he" value="${esc(b.hora_entrada||'')}"></div><div><label>Salida</label><input type="time" id="f_hs" value="${esc(b.hora_salida||'')}"></div></div>
-   <label>Descanso (minutos)</label><input type="number" id="f_dm" inputmode="numeric" value="${b.descanso_min||0}">
-   <label><input type="checkbox" id="f_vac" style="width:auto"${b.vacaciones?' checked':''}> Vacaciones</label><label><input type="checkbox" id="f_baja" style="width:auto"${b.baja_medica?' checked':''}> Baja médica</label>
-   <p class="mu" id="f_hh"></p>`}
-  else if(t==='reparacion'){h+=`<label>Máquina / vehículo</label><select id="f_inv">${opts((listas.cat_inventario||[]).map(i=>({nombre:(i.denominacion||i.clase)+(i.matricula?' · '+i.matricula:'')})),b._inv,true)}</select>
-   <label>¿Qué le pasa?</label>${campoTexto('f_rep',b.reparacion||'',true)}`}
-  else{h+=`<label>Empresa / cliente</label><select id="f_emp">${opts(listas.cat_empresas||[],b.empresa,true)}</select>
-   <label>Tarea</label><select id="f_faena">${opts(listas.cat_faenas||[],b.faena,true)}</select>
-   ${t==='maquina'?`<label>Tipo de máquina</label><select id="f_clase">${opts(listas.cat_clases||[],b.clase,true)}</select>`:''}
-   <label>Máquina</label><select id="f_maq">${opts((listas.cat_inventario||[]).map(i=>({nombre:(i.denominacion||i.clase)})),b.maquina,true)}</select>
-   <label>Parcelas</label><div id="f_lin"></div><button type="button" class="btn sec pq" id="f_add">+ Añadir parcela</button>`;
-   if(t==='tratamientos')h+=`<label>Productos</label><div id="f_pro"></div><button type="button" class="btn sec pq" id="f_addp">+ Añadir producto</button><label>Problema a tratar</label><input id="f_prob" value="${esc(b.problema||'')}">`;
-   if(t==='vendimiadora'||t==='cosechadora')h+=`<label>Kilos totales</label><input type="number" id="f_kg" inputmode="decimal" value="${b.kilos||''}">`;
-  }
-  h+=`<label>Observaciones</label>${campoTexto('f_obs',b.observaciones||'',true)}</div>`;
-  app.innerHTML=h;
-  $('#barra').innerHTML=`<button class="btn" id="g">Guardar parte</button>`;
-  ['f_obs','f_rep','f_prob'].forEach(i=>{if(document.getElementById('mic'+i))micro(i)});
-  const lee=()=>{const g=i=>{const e=document.getElementById(i);return e?e.value:undefined};
-    b.fecha=g('f_fecha');if(t==='horas'){b.hora_entrada=g('f_he');b.hora_salida=g('f_hs');b.descanso_min=+g('f_dm')||0;b.vacaciones=$('#f_vac').checked;b.baja_medica=$('#f_baja').checked;b.horas=calcH(b)}
-    else if(t==='reparacion'){b._inv=g('f_inv');b.reparacion=g('f_rep')}
-    else{b.empresa=g('f_emp');const e=(listas.cat_empresas||[]).find(x=>x.nombre===b.empresa);b.id_empresa=e?e.id:null;b.faena=g('f_faena');b.maquina=g('f_maq');if(t==='maquina')b.clase=g('f_clase');if(t==='tratamientos')b.problema=g('f_prob');if(t==='vendimiadora'||t==='cosechadora')b.kilos=+g('f_kg')||0}
-    b.observaciones=g('f_obs')};
-  if(t==='horas'){const rh=()=>{lee();$('#f_hh').textContent=b.horas?`Total: ${b.horas.toFixed(2)} h`:''};['f_he','f_hs','f_dm'].forEach(i=>$('#'+i).oninput=rh);rh()}
-  if(!['horas','reparacion'].includes(t)){
-    const pl=()=>{$('#f_lin').innerHTML=b.lineas.map((l,i)=>`<div class="lin"><select data-lp="${i}">${'<option value="">— parcela —</option>'+parcelasDe(b.empresa).map(p=>`<option value="${p.id_parcela}"${String(l.id_parcela)===String(p.id_parcela)?' selected':''}>${esc(rotP(p))}</option>`).join('')}</select>
-      <div class="row"><input type="number" inputmode="decimal" placeholder="${t==='vendimiadora'||t==='cosechadora'?'Kilos':'Cantidad'}" data-lc="${i}" value="${l.cantidad||l.kilos||''}">${t==='vendimiadora'||t==='cosechadora'?'':`<select data-lu="${i}">${opts(listas.cat_unidades||[],l.unidad||'Hectareas')}</select>`}<button class="btn er pq" data-ld="${i}" style="flex:0 0 46px">✕</button></div></div>`).join('')||'<p class="mu">Ninguna parcela añadida.</p>';
-      $('#f_lin').querySelectorAll('[data-lp]').forEach(s=>s.onchange=()=>{const p=parcelasDe(b.empresa).find(x=>String(x.id_parcela)===s.value),l=b.lineas[+s.dataset.lp];Object.assign(l,p?{id_parcela:p.id_parcela,poligono:p.poligono,parcela:p.parcela,paraje:p.paraje,tipo_cultivo:p.tipo_cultivo,sigpac:p.sigpac,superficie:p.superficie}:{id_parcela:null});if(p&&!l.cantidad&&!['vendimiadora','cosechadora'].includes(t)){l.cantidad=p.superficie;pl()}});
-      $('#f_lin').querySelectorAll('[data-lc]').forEach(s=>s.oninput=()=>{const l=b.lineas[+s.dataset.lc];if(['vendimiadora','cosechadora'].includes(t))l.kilos=+s.value||0;else l.cantidad=+s.value||0});
-      $('#f_lin').querySelectorAll('[data-lu]').forEach(s=>s.onchange=()=>{b.lineas[+s.dataset.lu].unidad=s.value});
-      $('#f_lin').querySelectorAll('[data-ld]').forEach(s=>s.onclick=()=>{b.lineas.splice(+s.dataset.ld,1);pl()})};
-    $('#f_add').onclick=()=>{lee();if(!b.empresa){toast('Elige primero la empresa');return}b.lineas.push({unidad:'Hectareas'});pl()};
-    $('#f_emp').onchange=()=>{lee();b.lineas=[];pl()};pl();
-    if(t==='tratamientos'){const pp=()=>{$('#f_pro').innerHTML=b.productos.map((p,i)=>`<div class="lin"><select data-pp="${i}">${'<option value="">— producto —</option>'+(listas.cat_productos||[]).map(x=>`<option value="${x.id}"${String(p.id_producto)===String(x.id)?' selected':''}>${esc(x.nombre)}</option>`).join('')}</select>
-        <div class="row"><input type="number" inputmode="decimal" placeholder="Dosis por ha" data-pd="${i}" value="${p.dosis_ha||''}"><button class="btn er pq" data-px="${i}" style="flex:0 0 46px">✕</button></div></div>`).join('')||'<p class="mu">Ningún producto añadido.</p>';
-        $('#f_pro').querySelectorAll('[data-pp]').forEach(s=>s.onchange=()=>{const x=(listas.cat_productos||[]).find(z=>String(z.id)===s.value),p=b.productos[+s.dataset.pp];Object.assign(p,x?{id_producto:x.id,producto:x.nombre,registro:x.registro,dosis_ha:p.dosis_ha||x.dosis||0}:{id_producto:null,producto:''});if(x&&x.dosis)pp()});
-        $('#f_pro').querySelectorAll('[data-pd]').forEach(s=>s.oninput=()=>{b.productos[+s.dataset.pd].dosis_ha=+s.value||0});
-        $('#f_pro').querySelectorAll('[data-px]').forEach(s=>s.onclick=()=>{b.productos.splice(+s.dataset.px,1);pp()})};
-      $('#f_addp').onclick=()=>{b.productos.push({});pp()};pp()}}
-  $('#g').onclick=()=>{lee();const e=valida(b);if(e){toast(e);return}
-    b.lineas=(b.lineas||[]).filter(l=>l.id_parcela||l.cantidad||l.kilos);b.lineas.forEach((l,i)=>l.orden=i+1);b.productos=(b.productos||[]).filter(p=>p.producto);b.productos.forEach((p,i)=>p.orden=i+1);
-    if(b.tipo==='reparacion'){const inv=(listas.cat_inventario||[]).find(i=>((i.denominacion||i.clase)+(i.matricula?' · '+i.matricula:''))===b._inv);if(inv){b.denominacion=inv.denominacion||inv.clase;b.matricula=inv.matricula;b.clase=inv.clase}delete b._inv}
-    cola.push(b);S('cola',cola);toast('Parte guardado');pila=[];pantalla='inicio';pinta();sincronizar(false)}}
-function calcH(b){if(!b.hora_entrada||!b.hora_salida)return 0;const m=s=>{const[a,c]=s.split(':');return +a*60+ +c};let d=m(b.hora_salida)-m(b.hora_entrada);if(d<0)d+=1440;d-=(b.descanso_min||0);return Math.max(0,Math.round(d/60*100)/100)}
-function valida(b){if(!b.fecha)return 'Falta la fecha';
-  if(b.tipo==='horas'){if(!b.vacaciones&&!b.baja_medica&&(!b.hora_entrada||!b.hora_salida))return 'Pon la entrada y la salida';return ''}
-  if(b.tipo==='reparacion'){if(!b._inv)return 'Elige la máquina';if(!b.reparacion)return 'Cuenta qué le pasa';return ''}
-  if(!b.empresa)return 'Elige la empresa';if(!b.lineas.some(l=>l.id_parcela))return 'Añade al menos una parcela';
-  if(b.tipo==='tratamientos'&&!b.productos.some(p=>p.producto))return 'Añade al menos un producto';return ''}
-function resumen(x){return x.tipo==='horas'?`${x.hora_entrada||''}–${x.hora_salida||''} · ${x.horas||0} h`:x.tipo==='reparacion'?esc(x.denominacion||'')+' · '+esc(x.reparacion||''):esc(x.empresa||'')+' · '+(x.lineas||[]).length+' parcela(s)'}
-function pMis(){cab('Mis partes',true,false);const fila=(x,i,e)=>`<div class="it" data-v="${e?'h':'c'}${i}"><div><b>${esc(TIPOS[x.tipo]||x.tipo)}</b> · ${esc(x.fecha)}<div class="mu">${resumen(x)}</div></div><span class="tag${e?' env':''}">${e?'enviado':'pendiente'}</span></div>`;
-  app.innerHTML=`<div class="card">${cola.map((x,i)=>fila(x,i,false)).join('')+hist.map((x,i)=>fila(x,i,true)).join('')||'<p class="mu">Todavía no hay partes.</p>'}</div>`;
-  app.querySelectorAll('[data-v]').forEach(d=>d.onclick=()=>{const e=d.dataset.v[0]==='h',i=+d.dataset.v.slice(1);ir('ver',{x:(e?hist:cola)[i],e,i})})}
-function pVer(){const{x,e,i}=borr;cab('Parte',true,false);const f=(k,v)=>v?`<div class="it"><b>${k}</b><span style="text-align:right">${esc(v)}</span></div>`:'';
-  app.innerHTML=`<div class="card"><h2>${esc(TIPOS[x.tipo]||x.tipo)}</h2>${f('Fecha',x.fecha)}${f('Empresa',x.empresa)}${f('Tarea',x.faena)}${f('Máquina',x.maquina||x.denominacion)}${f('Horas',x.horas?x.horas+' h ('+x.hora_entrada+'–'+x.hora_salida+')':'')}${f('Kilos',x.kilos)}${f('Problema',x.problema)}${f('Avería',x.reparacion)}
-  ${(x.lineas||[]).map(l=>f('Parcela',rotP(l)+' → '+(l.kilos||l.cantidad||0)+(l.kilos?' kg':' '+(l.unidad||'')))).join('')}${(x.productos||[]).map(p=>f('Producto',p.producto+' · '+p.dosis_ha+'/ha')).join('')}${f('Observaciones',x.observaciones)}${f('Enviado',x._env?x._env.replace('T',' ').slice(0,16):'todavía no')}</div>
-  ${e?'':`<button class="btn er" id="bor">Borrar este parte</button>`}`;
-  if(!e)$('#bor').onclick=()=>{if(confirm('¿Borrar el parte?')){cola.splice(i,1);S('cola',cola);volver()}}}
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-pinta();if(cfg.url&&cfg.nombre&&listas)sincronizar(false);
-})();
-</script></body></html>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gestión">
+<meta name="format-detection" content="telephone=no">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="barra">
+  <button id="btnAtras" class="icono oculto" aria-label="Volver">‹</button>
+  <div class="titulo">
+    <strong id="tituloPantalla">Gestión Agrícola</strong>
+    <small id="subtitulo"></small>
+  </div>
+  <span id="estadoRed" class="red" title="Conexión"></span>
+  <button id="btnMenu" class="icono oculto" aria-label="Menú">⋮</button>
+</header>
+
+<!-- ===== LOGIN ===== -->
+<main id="vLogin" class="vista oculto">
+  <div class="tarjeta">
+    <h2>Empezar</h2>
+    <div id="pasoBuzon">
+      <p class="nota">Escribe tu nombre y el <b>código</b> que te ha dado la oficina.</p>
+      <label>Nombre<input id="buzNombre" autocomplete="name" autocapitalize="characters" placeholder="Como te tiene la oficina"></label>
+      <label>Código<input id="buzCodigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="6 letras/números" class="codigo"></label>
+      <button type="button" class="principal" id="btnEntrarBuzon">Entrar</button>
+    </div>
+    <p id="loginError" class="error oculto"></p>
+  </div>
+  <details class="tarjeta" id="pasoArchivo">
+    <summary>Entrar con el archivo de listas (sin código)</summary>
+    <p class="nota"><b>1.</b> Carga el <b>archivo de listas</b> que te ha mandado la oficina por correo.</p>
+    <button type="button" class="principal" id="btnCargarListas">📥 Cargar las listas de la oficina</button>
+    <p class="nota">Si no te deja elegir el archivo: instala la app en el móvil y, en WhatsApp o Gmail, mantén pulsado el archivo (o ábrelo) &gt; <b>Compartir</b> &gt; <b>Tareas</b>.</p>
+    <p id="listasCargadas" class="nota oculto"></p>
+    <div id="pasoQuien" class="oculto">
+      <p class="nota"><b>2.</b> ¿Quién eres?</p>
+      <label>Trabajador<select id="loginPersona"></select></label>
+      <button type="button" class="principal" id="btnEntrar">Entrar</button>
+    </div>
+  </details>
+  <div class="tarjeta">
+    <p class="nota" id="notaDemo">¿Solo quieres verla? Pruébala con datos inventados.</p>
+    <button class="secundario" id="btnDemo">Probar en modo demostración</button>
+  </div>
+</main>
+
+<!-- ===== INICIO ===== -->
+<main id="vInicio" class="vista oculto">
+  <div id="avisoDemo" class="aviso oculto">MODO DEMOSTRACIÓN · datos inventados, no se envía nada a la oficina</div>
+  <h3 class="pregunta">¿Qué parte vas a hacer?</h3>
+  <div id="tiposParte" class="tipos"></div>
+  <button type="button" class="principal oculto" id="btnEnviarArchivo">📤 Enviar partes a la oficina</button>
+  <div class="fila dos botones-inicio">
+    <button type="button" class="secundario" id="btnParaje">🗺 Buscar paraje</button>
+    <button type="button" class="secundario" id="btnIrPP">🧭 Ir a una parcela</button>
+  </div>
+  <div id="estadoEnvio" class="estado-envio"></div>
+  <button id="btnInstalar" class="secundario oculto">📲 Instalar la app en el móvil</button>
+  <div id="ayudaIOS" class="tarjeta ios oculto">
+    <b>📲 Instalar en el iPhone</b>
+    <ol>
+      <li>Abre esta página en <b>Safari</b>.</li>
+      <li>Pulsa el botón <b>Compartir</b> <span class="ico-ios">⬆︎</span> (abajo en el centro, o arriba a la derecha en iPad).</li>
+      <li>Elige <b>"Añadir a pantalla de inicio"</b> y pulsa <b>Añadir</b>.</li>
+    </ol>
+    <p class="nota">Después abre la app siempre desde el icono del tractor. Así guarda los partes sin cobertura y no se borran.</p>
+    <button class="secundario" id="btnOcultarIOS" type="button">Entendido</button>
+  </div>
+  <section id="secCurso" class="oculto">
+    <h3>En curso</h3>
+    <ul id="listaCurso" class="lista"></ul>
+  </section>
+  <section>
+    <h3 id="tPendientes">Pendientes de enviar</h3>
+    <ul id="listaPendientes" class="lista"></ul>
+  </section>
+  <section>
+    <h3>Enviados (últimos 30 días)</h3>
+    <ul id="listaEnviados" class="lista"></ul>
+  </section>
+</main>
+
+<!-- ===== PARTE ===== -->
+<main id="vParte" class="vista oculto">
+  <div id="avisoCurso" class="aviso curso oculto"></div>
+  <form id="formParte" novalidate>
+    <div class="tarjeta">
+      <label>Fecha<input id="pFecha" type="date" required></label>
+      <label>Empresa / cliente *</label>
+      <button type="button" class="selector" id="pEmpresa" data-lista="empresas">Elegir empresa…</button>
+      <div id="bloqueMaquina">
+        <label>Máquina</label>
+        <button type="button" class="selector" id="pClase" data-lista="clases">Elegir máquina…</button>
+        <label>Tipo Trabajo *</label>
+        <button type="button" class="selector" id="pFaena" data-lista="faenas">Elegir tipo de trabajo…</button>
+      </div>
+      <div id="bloqueTrat" class="oculto">
+        <label>Maquinaria</label>
+        <button type="button" class="selector" id="pEquipo" data-lista="equipos">Elegir maquinaria…</button>
+        <label>Tipo de tarea *</label>
+        <button type="button" class="selector" id="pTarea" data-lista="tareas">Elegir tipo de tarea…</button>
+        <label for="pProblema">Problema fitosanitario</label>
+        <div class="con-micro"><input id="pProblema" maxlength="50" placeholder="Opcional (mildiu, oídio, malas hierbas…)"><button type="button" class="micro" data-micro="pProblema" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+      </div>
+      <div id="bloqueTerceros" class="oculto">
+        <label>Máquina</label>
+        <button type="button" class="selector" id="pClaseT" data-lista="clases">Elegir máquina…</button>
+        <label>Tipo Trabajo *</label>
+        <button type="button" class="selector" id="pTipoTrabajo" data-lista="tipotrabajo">Elegir tipo de trabajo…</button>
+      </div>
+      <div id="bloqueCereal" class="oculto">
+        <label>Cereal *</label>
+        <button type="button" class="selector" id="pCereal" data-lista="cereales">Elegir cereal…</button>
+        <div class="fila dos riego">
+          <button type="button" class="secundario" data-riego="Cereal secano">Secano</button>
+          <button type="button" class="secundario" data-riego="Cereal riego">Riego</button>
+        </div>
+      </div>
+      <div class="ir-parcela">
+        <button type="button" class="secundario" id="btnIrParcela">🧭 Ir a la parcela</button>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <div class="cabecera-seccion">
+        <h3>Parcelas</h3>
+        <span id="resumenParcelas" class="nota"></span>
+      </div>
+      <div id="parcelaActiva" class="activa oculto">
+        <div><b id="activaNombre"></b><br><span id="activaTiempo"></span><span id="activaBusca" class="busca oculto"></span></div>
+        <button type="button" class="mini terminar" id="btnParar">✔ Terminar aquí</button>
+      </div>
+      <ul id="listaParcelas" class="parcelas"></ul>
+      <button type="button" class="principal" id="btnElegirParcela">▶ Elegir parcela y empezar</button>
+      <p id="ayudaParcelas" class="nota">Al llegar a cada parcela, pulsa el botón, búscala y elígela: se guarda su ubicación GPS y la hora de entrada. Al elegir otra, la anterior se cierra sola. Si no está en la lista, elige <b>"No está en la lista"</b>: empieza en el momento y se busca con el GPS dónde estás.</p>
+    </div>
+
+    <div class="tarjeta oculto" id="tarjetaProductos">
+      <div class="cabecera-seccion"><h3>Productos</h3></div>
+      <ul id="listaProductos" class="lista productos"></ul>
+      <button type="button" class="secundario" id="btnAddProducto">＋ Añadir producto</button>
+      <p class="nota">Pon la <b>dosis por hectárea</b> (viene rellena con la de la oficina; puedes cambiarla). Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
+    </div>
+
+    <div class="tarjeta">
+      <div id="bloqueKilos">
+      <div class="kilos" id="kilosAuto"><span id="kilosTxt">Kilos transportados</span><b id="kilosSuma">0 kg</b></div>
+      <p class="nota" id="kilosNota">Se suman solos: es el total de las parcelas apuntadas en <b>Kilos</b>.</p>
+      <label id="kilosManual" class="oculto"><span id="kilosManualTxt">Kilos transportados</span><input id="pKilos" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+      </div>
+      <label for="pObs">Observaciones</label>
+      <div class="con-micro"><textarea id="pObs" rows="3" maxlength="200" placeholder="Escribe o pulsa el micrófono y habla"></textarea><button type="button" class="micro" data-micro="pObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+    </div>
+
+    <div class="tarjeta gps">
+      <h3>Ubicación del parte</h3>
+      <p id="gpsEstado" class="nota">Sin ubicación</p>
+      <div class="fila dos">
+        <button type="button" class="secundario" id="btnGps">📍 Tomar ubicación</button>
+        <a id="gpsMapa" class="boton secundario oculto" target="_blank" rel="noopener">Ver en el mapa</a>
+      </div>
+    </div>
+
+    <p id="parteError" class="error oculto"></p>
+    <div class="pie-fijo">
+      <button type="button" class="secundario volver" data-volver>‹ Volver</button>
+      <button type="button" class="peligro oculto" id="btnBorrarParte">Borrar</button>
+      <button type="button" class="secundario" id="btnGuardar">Guardar</button>
+      <button type="button" class="principal" id="btnTerminar">✔ Terminar y enviar</button>
+    </div>
+  </form>
+</main>
+
+<!-- ===== MIS HORAS ===== -->
+<main id="vHoras" class="vista oculto">
+  <div id="avisoHoras" class="aviso curso oculto"></div>
+  <div class="tarjeta">
+    <label>Fecha<input id="hFecha" type="date"></label>
+    <label>Horas trabajadas<input id="hHoras" type="time"></label>
+    <p class="nota">Elige las horas y los minutos que has trabajado hoy (por ejemplo, 08 : 00).</p>
+  </div>
+  <div class="tarjeta">
+    <label class="check"><input type="checkbox" id="hVacaciones"> Vacaciones</label>
+    <label class="check"><input type="checkbox" id="hBaja"> Baja médica</label>
+    <label for="hObs">Observaciones</label>
+    <div class="con-micro"><textarea id="hObs" rows="2" maxlength="200"></textarea><button type="button" class="micro" data-micro="hObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+  </div>
+  <p id="horasError" class="error oculto"></p>
+  <div class="pie-fijo">
+    <button type="button" class="secundario volver" data-volver>‹ Volver</button>
+    <button type="button" class="peligro oculto" id="hBorrar">Borrar</button>
+    <button type="button" class="secundario" id="hGuardar">Guardar</button>
+    <button type="button" class="principal" id="hEnviar">✔ Enviar</button>
+  </div>
+</main>
+
+<!-- ===== REPARACIONES PENDIENTES ===== -->
+<main id="vRep" class="vista oculto">
+  <div class="tarjeta">
+    <p class="nota">Si ves una avería, apúntala aquí: llega a la oficina (Reparaciones Pendientes) para que sepan lo que hay que reparar.</p>
+    <label>Fecha orden reparación<input id="rFecha" type="date"></label>
+    <label>Máquina *</label>
+    <button type="button" class="selector" id="rEquipo" data-lista="inventario">Elegir máquina…</button>
+    <label>Denominación<input id="rDenom" maxlength="50" readonly placeholder="Se rellena al elegir la máquina"></label>
+    <label for="rRep">Reparación *</label>
+    <div class="con-micro">
+      <textarea id="rRep" rows="3" maxlength="255" placeholder="¿Qué le pasa? Escribe o pulsa el micrófono y habla"></textarea>
+      <button type="button" class="micro" id="rMicro" data-micro="rRep" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button>
+    </div>
+    <label for="rObs">Observaciones</label>
+    <div class="con-micro"><textarea id="rObs" rows="2" maxlength="255"></textarea><button type="button" class="micro" data-micro="rObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+    <label class="check-fin"><input type="checkbox" id="rFin"> Ya está reparada (Finalizado)</label>
+  </div>
+  <button type="button" class="secundario" id="rInforme">📋 Informe de reparaciones pendientes</button>
+  <p id="repError" class="error oculto"></p>
+  <div class="pie-fijo">
+    <button type="button" class="secundario volver" data-volver>‹ Volver</button>
+    <button type="button" class="peligro oculto" id="rBorrar">Borrar</button>
+    <button type="button" class="principal" id="rEnviar">✔ Enviar a la oficina</button>
+  </div>
+</main>
+
+<!-- ===== SELECTOR (lista con buscador) ===== -->
+<div id="dlgIrPP" class="dialogo oculto" role="dialog" aria-modal="true">
+  <form class="dialogo-caja" id="formIrPP" novalidate>
+    <div class="dialogo-cabecera">
+      <strong>🧭 Ir a una parcela</strong>
+      <button type="button" class="icono" id="irPPCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <label>Provincia<select id="irPPProv"></select></label>
+    <label>Municipio<select id="irPPTermino"></select></label>
+    <div class="fila dos">
+      <label>Polígono<input id="irPPPol" type="number" inputmode="numeric" min="1" required></label>
+      <label>Parcela<input id="irPPParc" type="number" inputmode="numeric" min="1" required></label>
+    </div>
+    <p class="nota">Cualquier parcela rústica de España, aunque no sea de vuestras empresas. Abre Google Maps con la ruta hasta el camino más cercano a ella.</p>
+    <button type="submit" class="principal">🧭 Ir</button>
+  </form>
+</div>
+
+<div id="dlgParaje" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera">
+      <strong id="parajeTitulo">Paraje</strong>
+      <button type="button" class="icono" id="parajeCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <p id="parajeInfo" class="nota"></p>
+    <div id="mapaParaje"></div>
+    <div class="fila dos">
+      <button type="button" class="secundario" id="parajeOtro">🔎 Otro paraje</button>
+      <button type="button" class="principal" id="parajeIr">🧭 Cómo llegar</button>
+    </div>
+  </div>
+</div>
+
+<div id="dlgInfRep" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja informe-rep">
+    <div class="dialogo-cabecera">
+      <strong>📋 Reparaciones pendientes</strong>
+      <button type="button" class="icono" id="infRepCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <p id="infRepEstado" class="nota"></p>
+    <div id="infRepLista"></div>
+    <button type="button" class="secundario" id="infRepImprimir">🖨 Imprimir / guardar PDF</button>
+  </div>
+</div>
+
+<div id="dlgFicha" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera">
+      <strong id="fichaTitulo">Ficha oficial</strong>
+      <button type="button" class="icono" id="fichaCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <p id="fichaCargando" class="nota">Cargando la ficha del Ministerio…</p>
+    <iframe id="fichaMarco" title="Ficha oficial del producto"></iframe>
+    <a id="fichaPdf" class="nota" target="_blank" rel="noopener">Si no se ve bien, toca aquí para abrir el PDF</a>
+  </div>
+</div>
+
+<div id="dlgSelector" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera">
+      <strong id="selTitulo">Elegir</strong>
+      <button type="button" class="icono" id="selCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <input id="selBuscar" type="search" placeholder="Buscar…" autocomplete="off">
+    <ul id="selLista" class="lista seleccionable"></ul>
+  </div>
+</div>
+
+<!-- ===== PARCELA MANUAL ===== -->
+<div id="dlgParcela" class="dialogo oculto" role="dialog" aria-modal="true">
+  <form class="dialogo-caja" id="formOtraParcela">
+    <div class="dialogo-cabecera"><strong>Parcela que no está en la lista</strong>
+      <button type="button" class="icono" data-cerrar="dlgParcela" aria-label="Cerrar">✕</button></div>
+    <div class="fila dos">
+      <label>Polígono<input id="opPoligono" inputmode="numeric" placeholder="si lo sabes"></label>
+      <label>Parcela<input id="opParcela" inputmode="numeric" placeholder="si lo sabes"></label>
+    </div>
+    <label>Paraje<input id="opParaje"></label>
+    <label>Cultivo<input id="opCultivo"></label>
+    <p class="nota">📍 <b>Ponte dentro de la parcela</b> antes de pulsar Añadir: se guarda tu ubicación y en la oficina se buscan en el <b>Catastro</b> el polígono, la parcela y el paraje. Si no sabes el polígono o la parcela, déjalos en blanco.</p>
+    <button class="principal" type="submit">Añadir</button>
+  </form>
+</div>
+
+<!-- ===== TERMINAR EN UNA PARCELA ===== -->
+<div id="dlgTerminar" class="dialogo oculto" role="dialog" aria-modal="true">
+  <form class="dialogo-caja" id="formTerminar">
+    <div class="dialogo-cabecera"><strong id="terTitulo">Terminar en la parcela</strong>
+      <button type="button" class="icono" id="terCerrar" aria-label="Cerrar">✕</button></div>
+    <p id="terTexto" class="nota"></p>
+    <label>¿A qué hora terminaste?<input id="terHora" type="time" required></label>
+    <p id="terError" class="error oculto"></p>
+    <button class="principal" type="submit" id="terOk">✔ Terminar</button>
+    <button class="secundario" type="button" id="terSigo">Sigo en esta parcela</button>
+  </form>
+</div>
+
+<!-- ===== MENÚ ===== -->
+<div id="dlgMenu" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera"><strong id="menuUsuario"></strong>
+      <button type="button" class="icono" data-cerrar="dlgMenu" aria-label="Cerrar">✕</button></div>
+    <p class="nota" id="menuCatalogos"></p>
+    <button class="secundario" id="btnActCatalogos">📥 Cargar listas nuevas de la oficina</button>
+    <button class="secundario" id="btnEnviarYa">📤 Enviar partes a la oficina</button>
+    <button class="secundario" id="btnReenviar">↺ Volver a mandar el último archivo</button>
+    <button class="peligro" id="btnSalir">Cerrar sesión</button>
+  </div>
+</div>
+
+<input type="file" id="archivoListas" accept="application/json,.json,text/plain,.txt,application/octet-stream" class="oculto">
+
+<div id="dlgEnvio" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera"><strong>📤 Enviar a la oficina</strong>
+      <button type="button" class="icono" data-cerrar="dlgEnvio" aria-label="Cerrar">✕</button></div>
+    <p class="nota" id="envioTexto"></p>
+    <button class="principal" id="envioGmail">✉️ Mandar por Gmail a la oficina</button>
+    <button class="secundario" id="envioCompartir">Otra forma (WhatsApp, Bluetooth…)</button>
+    <button class="secundario" id="envioDescargar">Guardar el archivo en el móvil</button>
+    <button class="secundario" id="envioCambiarCorreo">Cambiar el correo de la oficina</button>
+    <div id="envioConfirmar" class="oculto">
+      <p class="nota">¿Se ha mandado bien el archivo a la oficina?</p>
+      <div class="fila dos">
+        <button class="secundario" id="envioNo">No, aún no</button>
+        <button class="principal" id="envioSi">Sí, enviado</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="dlgListas" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera"><strong>📥 Listas nuevas de la oficina</strong>
+      <button type="button" class="icono" data-cerrar="dlgListas" aria-label="Cerrar">✕</button></div>
+    <p class="nota"><b>1.</b> Abre Gmail, entra en el <b>último</b> correo «Listas para el móvil» y pulsa la <b>flecha ⬇</b> del archivo adjunto para descargarlo. Luego vuelve aquí.</p>
+    <a class="boton principal" id="listasGmail" href="#">✉️ Abrir Gmail</a>
+    <p class="nota" id="listasPaso2"><b>2.</b> Elige el archivo descargado (el de fecha más nueva, en <b>Descargas</b>).</p>
+    <button type="button" class="secundario" id="listasElegir">📂 Elegir el archivo descargado</button>
+  </div>
+</div>
+
+<div id="toast" class="toast oculto"></div>
+
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script src="sync.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
