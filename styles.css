@@ -273,3 +273,20 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 #pasoBuzon .principal { margin-top: 12px; }
 /* espacio debajo para que el último campo pueda subir por encima del teclado */
 #vParte, #vHoras, #vRep, #vLogin { padding-bottom: 45vh; }
+
+/* Inicio: los dos botones de debajo con el mismo alto */
+.botones-inicio { align-items: stretch; }
+.botones-inicio button { min-height: 56px; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; }
+/* Cuaderno de campo (solo lectura) */
+.cq-aviso { font-size: 13px; color: var(--gris); background: var(--verde-claro); }
+.cq-filtros { margin-bottom: 8px; }
+.cq-filtros input, .cq-filtros select { width: 100%; margin: 0; }
+.cq-cuenta { font-size: 12px; color: var(--gris); margin: 0 2px 8px; }
+.cq-cab { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.cq-cab span { color: var(--verde); font-weight: 600; text-align: right; }
+.cq-sitio { font-weight: 600; margin-bottom: 4px; }
+.cq-f { display: flex; gap: 8px; font-size: 14px; padding: 2px 0; }
+.cq-f span { color: var(--gris); min-width: 92px; }
+.cq-f b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.cq-prod { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+.cq-vacio { text-align: center; color: var(--gris); }

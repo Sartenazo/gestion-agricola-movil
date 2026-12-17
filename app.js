@@ -66,10 +66,10 @@ function toast(msg, ms = 2600) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('oculto'), ms);
 }
 function mostrar(vista, titulo, sub) {
-  for (const v of ['vLogin', 'vInicio', 'vParte', 'vHoras', 'vRep']) $(v).classList.toggle('oculto', v !== vista);
+  for (const v of ['vLogin', 'vInicio', 'vParte', 'vHoras', 'vRep', 'vCuaderno']) $(v).classList.toggle('oculto', v !== vista);
   $('tituloPantalla').textContent = titulo || 'Partes de trabajo';
   $('subtitulo').textContent = sub || '';
-  $('btnAtras').classList.toggle('oculto', vista !== 'vParte' && vista !== 'vHoras' && vista !== 'vRep');
+  $('btnAtras').classList.toggle('oculto', vista !== 'vParte' && vista !== 'vHoras' && vista !== 'vRep' && vista !== 'vCuaderno');
   $('btnMenu').classList.toggle('oculto', vista !== 'vInicio');
   window.scrollTo(0, 0);
 }
@@ -275,10 +275,10 @@ function filaParte(p) {
 function pintarTipos() {
   const btn = (k, i, n) => `<button type="button" class="tipo" data-tipo="${k}"><span>${i}</span>${n}</button>`;
   $('tiposParte').innerHTML = ['tratamiento', 'terceros', 'maquina'].map(k => btn(k, TIPOS[k].icono, esc(TIPOS[k].nombre))).join('') +
-    btn('horas', '⏱', 'Mis horas') + btn('reparacion', '🔧', 'Reparaciones Pendientes') +
+    btn('horas', '⏱', 'Mis horas') + btn('reparacion', '🔧', 'Reparaciones Pendientes') + btn('cuaderno', '📒', 'Cuaderno de campo') +
     PROXIMOS.map(([i, n]) => `<button type="button" class="tipo pronto" disabled><span>${i}</span>${esc(n)}<small>Próximamente</small></button>`).join('');
 }
-$('tiposParte').addEventListener('click', e => { const b = e.target.closest('button[data-tipo]'); if (!b) return; if (b.dataset.tipo === 'horas') nuevasHoras(); else if (b.dataset.tipo === 'reparacion') nuevaRep(); else nuevoParte(b.dataset.tipo); });
+$('tiposParte').addEventListener('click', e => { const b = e.target.closest('button[data-tipo]'); if (!b) return; if (b.dataset.tipo === 'horas') nuevasHoras(); else if (b.dataset.tipo === 'cuaderno') abrirCuaderno(); else if (b.dataset.tipo === 'reparacion') nuevaRep(); else nuevoParte(b.dataset.tipo); });
 async function nuevoParte(tipo) {
   const t = TIPOS[tipo];
   const curso = (await BD.partes()).filter(p => p.estado === 'en_curso' && ((p.tipo || 'maquina') === tipo));
