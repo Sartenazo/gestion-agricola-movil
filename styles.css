@@ -290,3 +290,7 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 .cq-f b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .cq-prod { margin: 6px 0; padding-left: 18px; font-size: 14px; }
 .cq-vacio { text-align: center; color: var(--gris); }
+
+/* micrófono más pequeño en campos de una línea (que no sobresalga del campo) */
+.con-micro input + .micro { width: 30px; height: 30px; right: 8px; }
+.con-micro input + .micro svg { width: 18px; height: 18px; }
