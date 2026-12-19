@@ -1,7 +1,7 @@
 // Almacenamiento local en el móvil (IndexedDB). Funciona sin conexión.
 // Se usa tanto desde la página como desde el service worker.
 (function (g) {
-  const NOMBRE = 'remision-tareas', VERSION = 1;
+  const NOMBRE = 'gestion-agricola-datos', VERSION = 1;
   let abierta = null;
 
   function abrir() {

@@ -1810,7 +1810,7 @@ async function listaMunicipios(np) {
   if (l.length) BD.guardar(clave, l).catch(() => {});
   return l;
 }
-function recordar(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } }
+function recordar(k, v) { try { if (v === undefined) return localStorage.getItem('ga_'+k) || ''; localStorage.setItem('ga_'+k, v); } catch (e) { return ''; } }
 async function pintarMunicipios() {
   const np = $('irPPProv').value, sel = $('irPPTermino');
   sel.innerHTML = '<option>Cargando…</option>';
