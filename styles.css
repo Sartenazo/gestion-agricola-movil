@@ -331,3 +331,5 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 .cu-res small, .cu-res span { display: block; }
 .cu-res strong { display: block; font-size: 26px; color: var(--verde); margin: 4px 0; }
 .cu-parte { border-top: 1px solid var(--borde); margin-top: 10px; padding-top: 10px; text-align: left; font-size: 15px; }
+.cu-res strong + strong { margin-top: 0; }
+.cu-lin { margin-top: 6px; }
