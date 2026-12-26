@@ -294,3 +294,12 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 /* micrófono más pequeño en campos de una línea (que no sobresalga del campo) */
 .con-micro input + .micro { width: 30px; height: 30px; right: 8px; }
 .con-micro input + .micro svg { width: 18px; height: 18px; }
+
+/* Cultivo, plaga y dosis de los productos */
+#dlgDosis { z-index: 21; }
+.dz-tit { margin: 14px 2px 6px; }
+.dz-av { color: var(--rojo); font-weight: 600; font-size: 14px; margin: 8px 0; flex: 1 1 100%; }
+.dz-cond { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+.dz-gr { font-size: 22px; font-weight: 700; }
+.dz-uso { display: block; }
+#dosCuerpo .principal, #dosCuerpo .secundario { margin-top: 12px; }

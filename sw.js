@@ -1,6 +1,6 @@
 // Service worker: la app funciona sin conexión y envía partes en segundo plano.
-const VERSION = 'gestion-agricola-v5';
-const ARCHIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'db.js', 'sync.js', 'demo.js', 'app.js', 'cuaderno.js',
+const VERSION = 'gestion-agricola-v6';
+const ARCHIVOS = ['./', 'index.html', 'styles.css', 'config.js', 'db.js', 'sync.js', 'demo.js', 'app.js', 'dosis.js', 'cuaderno.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 importScripts('config.js', 'db.js', 'sync.js');

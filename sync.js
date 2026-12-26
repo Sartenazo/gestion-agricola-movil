@@ -72,6 +72,8 @@
       if (anterior && anterior.entradas) cat.entradas = anterior.entradas;     // entradas guardadas en este móvil
       if (anterior && anterior.parajes && anterior.parajes.length) cat.parajes = anterior.parajes;
       await g.BD.guardar('catalogos', cat);
+      await g.BD.guardar('usos', d.cat_usos || null);      // cultivos, plagas y dosis autorizadas de cada producto
+      if (g.cargarUsos) await g.cargarUsos();
       await g.BD.guardar('reparacionesNube', { fecha: cat.fecha, lista: d.reparaciones || [] });
       if (d.correo_oficina) await g.BD.guardar('correoOficina', String(d.correo_oficina).trim());
       // si en la oficina han corregido el nombre del trabajador, se actualiza aquí (se busca por su clave)

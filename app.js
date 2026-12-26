@@ -508,9 +508,10 @@ $('selLista').addEventListener('click', e => {
   if (selActual === 'fichas') { cerrarDlg('dlgSelector'); return abrirFicha(x.registro, x.nombre, x.ficha); }
   if (selActual === 'productos') {
     if (parte.productos.some(pr => String(pr.id_producto) === String(x.id))) { cerrarDlg('dlgSelector'); return toast('Ese producto ya está en el parte'); }
-    parte.productos.push({ id_producto: x.id, producto: x.nombre, registro: x.registro || '', dosis_ha: x.dosis ? +x.dosis : '' });
+    const pn = { id_producto: x.id, producto: x.nombre, registro: x.registro || '', dosis_ha: x.dosis ? +x.dosis : '' };
+    parte.productos.push(pn);
     cerrarDlg('dlgSelector'); pintarProductos(); autoguardar();
-    setTimeout(() => { const inp = $('listaProductos').querySelector('li:last-child input'); if (inp && !inp.value) inp.focus(); }, 80);
+    abrirDosis(pn).then(si => si || setTimeout(() => { const inp = $('listaProductos').querySelector('li:last-child input'); if (inp && !inp.value) inp.focus(); }, 80));
     return;
   }
   if (selActual === 'empresas') {
@@ -606,13 +607,16 @@ function haParte() { return parte.lineas.reduce((s, l) => s + (/^hect/i.test(l.u
 function pintarProductos() {
   if (!tipoDe(parte).tratamiento) return;
   const ro = soloLectura(), ha = haParte();
+  const av = ro ? () => [] : avisosProd;
   $('listaProductos').innerHTML = parte.productos.map((p, i) => `<li data-i="${i}">
-    <div class="txt"><b>${esc(p.producto)}</b><span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span></div>
+    <div class="txt"><b>${esc(p.producto)}</b><span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span>${p.uso ? `<span class="dz-uso">${esc(p.uso)}</span>` : ''}</div>
     <div class="fila3">
       <label class="dosis"><span>Dosis/ha</span><input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(p.dosis_ha)}" data-campo="dosis" ${ro ? 'disabled' : ''}></label>
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha ? fmt(Math.round(p.dosis_ha * 100) / 100) : '—'}</b><small>1 ha</small></div>
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha && ha ? fmt(Math.round(p.dosis_ha * ha * 100) / 100) : '—'}</b><small>${ha ? fmt(Math.round(ha * 100) / 100) + ' ha' : 'sin ha'}</small></div>
     </div>
+    ${av(p).map(t => `<p class="dz-av">⚠ ${esc(t)}</p>`).join('')}
+    ${!ro && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
     ${p.registro ? '<button type="button" class="ficha" data-accion="fichaProd" aria-label="Ver ficha oficial">📄 Ficha</button>' : ''}
     ${ro ? '' : '<button type="button" class="quitar" data-accion="quitarProd" aria-label="Quitar producto">✕</button>'}</li>`).join('') ||
     `<li class="vacio">${ro ? 'Sin productos.' : 'Añade los productos que llevas en la cuba (puedes hacerlo en el almacén, antes de salir).'}</li>`;
@@ -629,6 +633,8 @@ $('listaProductos').addEventListener('change', e => {
 $('listaProductos').addEventListener('click', e => {
   const f = e.target.closest('[data-accion="fichaProd"]');
   if (f) { const pf = parte.productos[+f.closest('li').dataset.i]; return abrirFicha(pf.registro, pf.producto, fichaDe(pf.id_producto, pf.registro)); }
+  const ds = e.target.closest('[data-accion="dosisProd"]');
+  if (ds) return void abrirDosis(parte.productos[+ds.closest('li').dataset.i]);
   const b = e.target.closest('[data-accion="quitarProd"]'); if (!b) return;
   const i = +b.closest('li').dataset.i;
   if (!confirm('¿Quitar ' + parte.productos[i].producto + ' del parte?')) return;

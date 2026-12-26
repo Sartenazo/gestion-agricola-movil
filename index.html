@@ -152,7 +152,7 @@
       <div class="cabecera-seccion"><h3>Productos</h3></div>
       <ul id="listaProductos" class="lista productos"></ul>
       <button type="button" class="secundario" id="btnAddProducto">＋ Añadir producto</button>
-      <p class="nota">Pon la <b>dosis por hectárea</b> (viene rellena con la de la oficina; puedes cambiarla). Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
+      <p class="nota">Al elegir un producto te pregunta el cultivo y la plaga y pone la <b>dosis por hectárea</b>; puedes cambiarla o volver a elegirla con <b>🎯 Dosis</b>. Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
     </div>
 
     <div class="tarjeta">
@@ -294,6 +294,16 @@
   </div>
 </div>
 
+<div id="dlgDosis" class="dialogo oculto" role="dialog" aria-modal="true">
+  <div class="dialogo-caja">
+    <div class="dialogo-cabecera">
+      <strong id="dosTitulo">Dosis</strong>
+      <button type="button" class="icono" id="dosCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div id="dosCuerpo"></div>
+  </div>
+</div>
+
 <div id="dlgSelector" class="dialogo oculto" role="dialog" aria-modal="true">
   <div class="dialogo-caja">
     <div class="dialogo-cabecera">
@@ -387,6 +397,7 @@
 <script src="sync.js"></script>
 <script src="demo.js"></script>
 <script src="app.js"></script>
+<script src="dosis.js"></script>
 <script src="cuaderno.js"></script>
 </body>
 </html>
