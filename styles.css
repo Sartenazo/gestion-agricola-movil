@@ -204,6 +204,7 @@ label.check input { width: 24px; height: 24px; min-height: 0; margin: 0; }
 .kilos-linea input { flex: 1; min-width: 0; font-size: 18px; }
 
 #dlgFicha .dialogo-caja { height: 94vh; max-height: 94vh; width: 100%; display: flex; flex-direction: column; }
+#fichaMin { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #fichaMarco { flex: 1; width: 100%; border: 1px solid #ccc; border-radius: 8px; background: #fff; }
 #fichaPdf { display: block; text-align: center; margin: 8px 0 0; }
 #fichaCargando { margin: 0 0 6px; }
@@ -303,3 +304,30 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 .dz-gr { font-size: 22px; font-weight: 700; }
 .dz-uso { display: block; }
 #dosCuerpo .principal, #dosCuerpo .secundario { margin-top: 12px; }
+
+/* Ficha propia y calculadora de la cuba */
+#dlgCuba { z-index: 22; }
+#fichaMin.oculto { display: none; }
+#fichaCuerpo { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+.fi-cab { background: #fde68a; border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
+.fi-uso { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.fi-uso.mio { border: 2px solid var(--verde); }
+.fi-uso summary { list-style: none; cursor: pointer; }
+.fi-uso summary::-webkit-details-marker { display: none; }
+.fi-uso summary > b { font-size: 17px; }
+.fi-uso summary span { display: block; font-size: 14px; color: var(--gris); }
+.fi-uso summary .fi-plaga { color: var(--rojo); font-weight: 600; }
+.fi-uso summary .fi-mio { color: var(--verde); font-weight: 700; }
+.fi-uso summary .fi-d { color: var(--texto); }
+.fi-uso summary .fi-mas { text-align: right; }
+.fi-dos { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+.fi-caja { border: 1px solid var(--borde); padding: 6px 8px; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.fi-caja small { display: block; color: var(--gris); }
+.fi-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; max-height: 148px; overflow: auto; }
+.fi-chips button { width: auto; margin: 0; min-height: 42px; padding: 6px 10px; font-size: 14px; background: #fff; color: var(--texto); border: 1px solid var(--borde); }
+.fi-pdf { display: block; text-align: center; margin: 14px 0; }
+.fi-uso .principal, #cubaCuerpo .secundario { margin-top: 12px; }
+.cu-res { background: var(--verde-claro); border-radius: 12px; padding: 12px; margin-top: 14px; text-align: center; }
+.cu-res small, .cu-res span { display: block; }
+.cu-res strong { display: block; font-size: 26px; color: var(--verde); margin: 4px 0; }
+.cu-parte { border-top: 1px solid var(--borde); margin-top: 10px; padding-top: 10px; text-align: left; font-size: 15px; }

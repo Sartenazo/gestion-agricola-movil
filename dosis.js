@@ -36,7 +36,8 @@ function usosDeProd(p) {
   if (!USOS || !USOS.R || !p) return [];
   const S = USOS.S || [], t = i => S[i] || '';
   return (USOS.R['p' + p.id_producto] || USOS.R[String(p.registro || '').trim()] || []).map(u =>
-    ({ cultivo: t(u[0]), plaga: t(u[1]), dosis: t(u[2]), aplic: t(u[3]), caldo: t(u[4]), plazo: t(u[5]), dmin: u[6], dmax: u[7], cond: t(u[8]), un: t(u[9]) }));
+    ({ cultivo: t(u[0]), plaga: t(u[1]), dosis: t(u[2]), aplic: t(u[3]), caldo: t(u[4]), plazo: t(u[5]), dmin: u[6], dmax: u[7], cond: t(u[8]), un: t(u[9]),
+      interv: t(u[10]), metodo: t(u[11]), ambito: t(u[12]), bbch: t(u[13]) }));
 }
 const cultivosParte = () => [...new Set((parte.lineas || []).map(l => l.tipo_cultivo).filter(Boolean))];
 const delProblema = L => {           // si ya está puesto el problema fitosanitario, solo sus usos
@@ -129,6 +130,7 @@ $('dosCuerpo').addEventListener('click', e => {
     const v = usoNu($('dosD').value), f = usoFac(dosisX.u);
     if (!(v > 0)) return avisoDosis(f ? 'Escribe los litros de caldo por hectárea.' : 'Escribe la dosis.');
     if (f && usoNu($('dosV').value)) try { localStorage.setItem('caldoHa', $('dosV').value); } catch (err) {}
+    dosisX.p.caldo = f ? usoNu($('dosV').value) || '' : '';      // el mismo caldo para la calculadora de la cuba
     ponerDosis(dosisX.u, v);
   }
 });

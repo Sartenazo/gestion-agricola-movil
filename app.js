@@ -505,7 +505,7 @@ $('selLista').addEventListener('click', e => {
     cerrarDlg('dlgSelector'); autoguardar(); return;
   }
   const x = listaCat(selActual).find(i => String(i.id) === li.dataset.id);
-  if (selActual === 'fichas') { cerrarDlg('dlgSelector'); return abrirFicha(x.registro, x.nombre, x.ficha); }
+  if (selActual === 'fichas') { cerrarDlg('dlgSelector'); return abrirFicha(x.registro, x.nombre, x.ficha, x.id); }
   if (selActual === 'productos') {
     if (parte.productos.some(pr => String(pr.id_producto) === String(x.id))) { cerrarDlg('dlgSelector'); return toast('Ese producto ya está en el parte'); }
     const pn = { id_producto: x.id, producto: x.nombre, registro: x.registro || '', dosis_ha: x.dosis ? +x.dosis : '' };
@@ -585,8 +585,10 @@ function fichaDe(idProducto, registro) {
   const x = prods.find(p => String(p.id) === String(idProducto)) || prods.find(p => registro && String(p.registro || '').trim() === String(registro).trim());
   return x && x.ficha ? x.ficha : null;
 }
-function abrirFicha(registro, nombre, ficha) {
+function abrirFicha(registro, nombre, ficha, id) {
   registro = String(registro || '').trim();
+  if (abrirFichaPropia(registro, nombre, id)) return;       // datos de la oficina guardados en el móvil
+  $('fichaCuerpo').classList.add('oculto'); $('fichaMin').classList.remove('oculto');
   if (ficha) {
     const pdf = URL_FICHA + encodeURIComponent(ficha);
     $('fichaTitulo').textContent = nombre || ('Reg. ' + registro);
@@ -617,6 +619,7 @@ function pintarProductos() {
     </div>
     ${av(p).map(t => `<p class="dz-av">⚠ ${esc(t)}</p>`).join('')}
     ${!ro && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
+    ${ro ? '' : '<button type="button" class="ficha" data-accion="cubaProd">🧮 Cuba</button>'}
     ${p.registro ? '<button type="button" class="ficha" data-accion="fichaProd" aria-label="Ver ficha oficial">📄 Ficha</button>' : ''}
     ${ro ? '' : '<button type="button" class="quitar" data-accion="quitarProd" aria-label="Quitar producto">✕</button>'}</li>`).join('') ||
     `<li class="vacio">${ro ? 'Sin productos.' : 'Añade los productos que llevas en la cuba (puedes hacerlo en el almacén, antes de salir).'}</li>`;
@@ -632,7 +635,9 @@ $('listaProductos').addEventListener('change', e => {
 });
 $('listaProductos').addEventListener('click', e => {
   const f = e.target.closest('[data-accion="fichaProd"]');
-  if (f) { const pf = parte.productos[+f.closest('li').dataset.i]; return abrirFicha(pf.registro, pf.producto, fichaDe(pf.id_producto, pf.registro)); }
+  if (f) { const pf = parte.productos[+f.closest('li').dataset.i]; return abrirFicha(pf.registro, pf.producto, fichaDe(pf.id_producto, pf.registro), pf.id_producto); }
+  const cu = e.target.closest('[data-accion="cubaProd"]');
+  if (cu) { const pc = parte.productos[+cu.closest('li').dataset.i]; return abrirCuba({ nombre: pc.producto, p: pc }); }
   const ds = e.target.closest('[data-accion="dosisProd"]');
   if (ds) return void abrirDosis(parte.productos[+ds.closest('li').dataset.i]);
   const b = e.target.closest('[data-accion="quitarProd"]'); if (!b) return;
