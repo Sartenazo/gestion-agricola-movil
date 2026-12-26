@@ -57,6 +57,8 @@ function relojSencillo(inp, conVacio) {
   if (!conVacio) sh.options[0].hidden = true;
   pintar(P.get.call(inp));
 }
+relojSencillo($('hEntrada'), true);
+relojSencillo($('hSalida'), true);
 relojSencillo($('hHoras'), true);
 relojSencillo($('terHora'), false);
 
@@ -1615,7 +1617,7 @@ function abrirHoras(h) {
   const ro = horas.estado === 'enviado';
   mostrar('vHoras', horas.estado === 'nuevo' ? 'Mis horas' : ro ? 'Horas enviadas' : 'Mis horas', fechaES(horas.fecha));
   if ((horas.horas === '' || horas.horas == null) && horas.hora_entrada) horas.horas = calcHoras(horas);   // jornadas antiguas con entrada/salida
-  $('hFecha').value = horas.fecha; $('hHoras').value = aHHMM(horas.horas);
+  $('hFecha').value = horas.fecha; $('hEntrada').value = horas.hora_entrada || ''; $('hSalida').value = horas.hora_salida || ''; $('hHoras').value = aHHMM(horas.horas);
   $('hVacaciones').checked = !!horas.vacaciones; $('hBaja').checked = !!horas.baja_medica;
   $('hObs').value = horas.observaciones || '';
   $('vHoras').querySelectorAll('input, textarea, button').forEach(el => { if (!el.hasAttribute('data-volver')) el.disabled = ro; });
@@ -1626,8 +1628,10 @@ function abrirHoras(h) {
   pintarHoras();
 }
 function leerHoras() {
-  horas.fecha = $('hFecha').value; horas.hora_entrada = ''; horas.hora_salida = ''; horas.descanso_min = '';
+  horas.fecha = $('hFecha').value; horas.descanso_min = '';
   horas.vacaciones = $('hVacaciones').checked; horas.baja_medica = $('hBaja').checked;
+  const aus = horas.vacaciones || horas.baja_medica;
+  horas.hora_entrada = aus ? '' : $('hEntrada').value; horas.hora_salida = aus ? '' : $('hSalida').value;
   horas.observaciones = $('hObs').value.trim();
   const t = $('hHoras').value;
   horas.horas = (horas.vacaciones || horas.baja_medica) ? 0 : (t ? r2(aMin(t) / 60) : '');
@@ -1635,7 +1639,7 @@ function leerHoras() {
 function pintarHoras() {
   leerHoras();
   const ausente = horas.vacaciones || horas.baja_medica;
-  if (horas.estado !== 'enviado') $('hHoras').disabled = ausente;
+  if (horas.estado !== 'enviado') $('hHoras').disabled = $('hEntrada').disabled = $('hSalida').disabled = ausente;
   $('avisoHoras').className = 'aviso oculto';
 }
 async function guardarHorasLocal() {
@@ -1652,7 +1656,9 @@ function gpsUnaVez() {
     if (horas === h) BD.guardarParte(h).catch(() => {});
   }, () => {}, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
 }
-['hFecha', 'hHoras', 'hVacaciones', 'hBaja'].forEach(id => $(id).addEventListener('change', () => {
+['hFecha', 'hEntrada', 'hSalida', 'hHoras', 'hVacaciones', 'hBaja'].forEach(id => $(id).addEventListener('change', () => {
+  if ((id === 'hEntrada' || id === 'hSalida') && $('hEntrada').value && $('hSalida').value)
+    $('hHoras').value = aHHMM(calcHoras({ hora_entrada: $('hEntrada').value, hora_salida: $('hSalida').value }));
   if (id === 'hVacaciones' && $('hVacaciones').checked) $('hBaja').checked = false;
   if (id === 'hBaja' && $('hBaja').checked) $('hVacaciones').checked = false;
   pintarHoras(); if (horas.estado !== 'nuevo') guardarHorasLocal();
