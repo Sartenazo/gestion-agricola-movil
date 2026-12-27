@@ -567,6 +567,8 @@ const TRABAJOS_MAQ = ['abonado', 'atomizar', 'cosechar', 'gradar', 'labrar culti
 function listaFiltrada(lista) {
   const l = listaCat(lista);
   if (parte && tipoDe(parte).maquina && lista === 'faenas') {
+    // los mismos que en la base: sin los de abonar, labrar ni tratar
+    if (cat && cat.trabajos && cat.trabajos.length) return l.filter(x => !/\babon|\blabra|\bgrad(a|as|ear|eo)\b|cultivador|\barad|\barar\b|\bchisel|subsol|atomiz|pulveri|sulfat|nebuli|e[sx]polvor|fumig/.test(normal(x.nombre)));
     const f = l.filter(x => TRABAJOS_MAQ.includes(normal(x.nombre).trim().replace(/\s+/g, ' ')));
     return f.length ? f : l;
   }
@@ -585,6 +587,7 @@ function listaFiltrada(lista) {
 // Máquina (clases) y Equipo salen de la tabla Maquinaria (FrmMaquinariaTratamientos)
 function listaCat(lista) {
   if (lista === 'clases' && cat && cat.maqtipos && cat.maqtipos.length) return cat.maqtipos;   // la misma lista que en la base
+  if (lista === 'faenas' && parte && tipoDe(parte).maquina && cat && cat.trabajos && cat.trabajos.length) return cat.trabajos;
   return ((cat || {})[{ equipos: 'maquinas', clases: 'maquinas', fichas: 'productos' }[lista] || lista]) || [];
 }
 
