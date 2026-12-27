@@ -548,7 +548,8 @@ $('selLista').addEventListener('click', e => {
 const REGLAS_MAQUINA = [
   ['abonadora', ['abonado']], ['atomizador', ['atomizar']], ['nebulizador', ['nebulizar']],
   ['espolvoreador', ['espolvorear', 'expolvorear']], ['expolvoreador', ['espolvorear', 'expolvorear']],
-  ['cultivador', ['labrar cultivador']], ['grada', ['gradar']], ['pulverizador', ['pulverizar']], ['sembradora', ['sembrado']]
+  ['cultivador', ['labrar cultivador']], ['grada', ['gradar']], ['pulverizador', ['pulverizar']],
+  ['sulfatador', ['sulfatar']], ['fumigador', ['fumigar']], ['mochila', ['sulfatar']], ['sembradora', ['sembrado']]
 ];
 function tareaSegunMaquina(maquina, lista) {
   const m = normal(maquina || '');
@@ -558,8 +559,8 @@ function tareaSegunMaquina(maquina, lista) {
   return x ? x.nombre : '';
 }
 // Tratamientos (igual que en la base): solo máquinas de tratar y solo sus tipos de tarea
-const MAQ_TRAT = ['pulverizador', 'atomizador', 'nebulizador', 'espolvoreador', 'expolvoreador'];
-const TAREAS_TRAT = ['atomizar', 'pulverizar', 'nebulizar', 'expolvorear', 'espolvorear'];
+const MAQ_TRAT = ['pulverizador', 'atomizador', 'nebulizador', 'espolvoreador', 'expolvoreador', 'sulfatador', 'fumigador', 'mochila'];
+const TAREAS_TRAT = ['atomizar', 'pulverizar', 'nebulizar', 'expolvorear', 'espolvorear', 'sulfatar', 'fumigar'];
 // Trabajos con máquinas: solo estos tipos de trabajo
 const TRABAJOS_MAQ = ['abonado', 'atomizar', 'cosechar', 'gradar', 'labrar cultivador', 'pulverizar', 'recoleccion almendros', 'sembrado', 'vendimiar'];
 function listaFiltrada(lista) {
