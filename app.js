@@ -571,6 +571,8 @@ function listaFiltrada(lista) {
   }
   // Trabajos a terceros (igual que en la base): sin las máquinas de tratar ni las de recolectar
   if (parte && tipoDe(parte).terceros && lista === 'clases') return l.filter(x => !MAQ_TRAT.concat('cosechador', 'vendimiador', 'recolector', 'paraguas', 'vibrador').some(w => normal(x.nombre).includes(w)));
+  // ...ni sus tipos de trabajo (los portes y cargas se quedan)
+  if (parte && tipoDe(parte).terceros && lista === 'tipotrabajo') return l.filter(x => { const n = normal(x.nombre); return !/cosech|vendimi|recolec|paraguas|vibra|sieg|\bsegar|atomiz|pulveri|sulfat|nebuli|e[sx]polvor|fumig/.test(n) || /^\s*(porte|transporte|carga|acarre)/.test(n); });
   if (!parte || !tipoDe(parte).tratamiento) return l;
   if (lista === 'equipos') return l.filter(x => MAQ_TRAT.some(w => normal(x.nombre).includes(w)));
   if (lista === 'tareas') return l.filter(x => TAREAS_TRAT.includes(normal(x.nombre).trim()));
