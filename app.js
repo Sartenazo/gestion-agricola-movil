@@ -549,7 +549,8 @@ const REGLAS_MAQUINA = [
   ['abonadora', ['abonado']], ['atomizador', ['atomizar']], ['nebulizador', ['nebulizar']],
   ['espolvoreador', ['espolvorear', 'expolvorear']], ['expolvoreador', ['espolvorear', 'expolvorear']],
   ['cultivador', ['labrar cultivador']], ['grada', ['gradar']], ['pulverizador', ['pulverizar']],
-  ['sulfatador', ['sulfatar']], ['fumigador', ['fumigar']], ['mochila', ['sulfatar']], ['sembradora', ['sembrado']]
+  ['sulfatador', ['sulfatar']], ['fumigador', ['fumigar']], ['mochila', ['sulfatar']], ['sembradora', ['sembrado', 'sembrar']],
+  ['cosechadora', ['cosechar']], ['vendimiadora', ['vendimiar']], ['paraguas almendr', ['recoleccion almendros']], ['paraguas aceitun', ['recoleccion aceituna']]
 ];
 function tareaSegunMaquina(maquina, lista) {
   const m = normal(maquina || '');
@@ -569,6 +570,8 @@ function listaFiltrada(lista) {
     const f = l.filter(x => TRABAJOS_MAQ.includes(normal(x.nombre).trim().replace(/\s+/g, ' ')));
     return f.length ? f : l;
   }
+  // Trabajos con máquinas (igual que en la base): sin tractor, remolque, abonadora, cultivador, gradas ni máquinas de tratar
+  if (parte && tipoDe(parte).maquina && lista === 'clases' && cat && cat.maqtipos && cat.maqtipos.length) return l.filter(x => { const n = normal(x.nombre); return !/abonador|esparcidor|cultivador|\bgradas?\b|\brastra|\barado|\bchisel|subsolador|remolque|tractor/.test(n) && !MAQ_TRAT.some(w => n.includes(w)); });
   // Trabajos a terceros (igual que en la base): sin las máquinas de tratar ni las de recolectar
   if (parte && tipoDe(parte).terceros && lista === 'clases') return l.filter(x => !MAQ_TRAT.concat('cosechador', 'vendimiador', 'recolector', 'paraguas', 'vibrador').some(w => normal(x.nombre).includes(w)));
   // ...ni sus tipos de trabajo (los portes y cargas se quedan)
@@ -580,7 +583,10 @@ function listaFiltrada(lista) {
 }
 // listas del selector (equipos = tabla Maquinaria)
 // Máquina (clases) y Equipo salen de la tabla Maquinaria (FrmMaquinariaTratamientos)
-function listaCat(lista) { return ((cat || {})[{ equipos: 'maquinas', clases: 'maquinas', fichas: 'productos' }[lista] || lista]) || []; }
+function listaCat(lista) {
+  if (lista === 'clases' && cat && cat.maqtipos && cat.maqtipos.length) return cat.maqtipos;   // la misma lista que en la base
+  return ((cat || {})[{ equipos: 'maquinas', clases: 'maquinas', fichas: 'productos' }[lista] || lista]) || [];
+}
 
 // --- ficha oficial (Registro de Productos Fitosanitarios del Ministerio) ---
 const URL_REGFI = 'https://servicio.mapa.gob.es/regfiweb/Productos/Index';
