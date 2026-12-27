@@ -23,7 +23,7 @@ function usoMax(u){const h=usoHa(u);if(h)return h;const f=usoFac(u),t=usoTope(u)
 /* cálculo de la dosis con la concentración y el caldo: {d: dosis, avisos: []}. Con D (escrita a mano) solo se comprueba */
 function usoCalcula(u,k,v,D){const f=usoFac(u),c=usoCaldo(u),t=usoTope(u),mx=+u.dmax||+u.dmin||0,mn=+u.dmin||mx,a=[];let d=D==null?k*v*f:D,baja=0;if(D==null&&t&&d>t*1.001){baja=d;d=t}
  if(f&&k&&(k>mx||k<mn))a.push('La concentración está fuera de lo autorizado.');
- if(f&&c&&v&&(v<c[0]||v>c[1]))a.push('Los litros de agua por hectárea están fuera de lo autorizado.');
+ if(f&&c&&v&&(v<c[0]||v>c[1]))a.push('Los litros de caldo por hectárea no son los de la ficha técnica.');
  if(baja)a.push(`El cálculo da ${usoTx(baja)}, pero el registro pone ${usoTx(t)} por hectárea como máximo y he dejado esa.`);
  else if(t&&d>t*1.001)a.push(`Las condiciones hablan de ${usoTx(t)} por hectárea como máximo: léelas.`);
  else if(!t&&f&&c&&d>mx*c[0]*f*1.01)a.push('Es mucha dosis: con más agua se suele usar menos concentración. Mira la etiqueta.');
@@ -100,7 +100,7 @@ function ponerUso(u) {
   $('dosCuerpo').innerHTML = `<p class="nota">${esc([u.cultivo, u.plaga].filter(Boolean).join(' · '))}<br>Autorizado: <b>${esc(u.dosis || '—')}</b>${c ? ' · caldo <b>' + (c[0] === c[1] ? c[0] : c[0] + ' - ' + c[1]) + ' l/ha</b>' : ''}</p>` +
     (u.cond ? `<p class="dz-cond"><b>Condiciones:</b> ${esc(u.cond)}</p>` : '') +
     (f ? `<div class="fila dos"><label>Concentración (${esc(String(u.un).replace(/\s*\(.*/, ''))})<input id="dosC" inputmode="decimal" autocomplete="off" value="${usoTx(+u.dmax || +u.dmin)}"></label>
-      <label>Litros de agua por hectárea<input id="dosV" inputmode="decimal" autocomplete="off" value="${esc(c ? c[0] : ult)}" placeholder="Por ejemplo 500"></label></div>`
+      <label>Litros de caldo por hectárea<input id="dosV" inputmode="decimal" autocomplete="off" value="${esc(c ? c[0] : ult)}" placeholder="Por ejemplo 500"></label></div>`
       : '<p>El registro no da una dosis por hectárea que se pueda calcular. Mira las condiciones o la etiqueta y escríbela:</p>') +
     `<label>Dosis por hectárea (litros o kilos)<input id="dosD" inputmode="decimal" autocomplete="off" class="dz-gr"></label>
     <p id="dosAv" class="dz-av oculto"></p><button type="button" class="principal" data-dos="poner">Poner esta dosis</button>`;
@@ -128,7 +128,7 @@ $('dosCuerpo').addEventListener('click', e => {
   if (b && b.dataset.dos === 'otro') return pasoCultivos();
   if (b && b.dataset.dos === 'poner') {
     const v = usoNu($('dosD').value), f = usoFac(dosisX.u);
-    if (!(v > 0)) return avisoDosis(f ? 'Escribe los litros de agua que gastas por hectárea.' : 'Escribe la dosis.');
+    if (!(v > 0)) return avisoDosis(f ? 'Escribe los litros de caldo por hectárea.' : 'Escribe la dosis.');
     if (f && usoNu($('dosV').value)) try { localStorage.setItem('caldoHa', $('dosV').value); } catch (err) {}
     dosisX.p.caldo = f ? usoNu($('dosV').value) || '' : '';      // el mismo caldo para la calculadora de la cuba
     ponerDosis(dosisX.u, v);

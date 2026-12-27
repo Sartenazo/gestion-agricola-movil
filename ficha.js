@@ -71,65 +71,82 @@ function unidadDe(L, reg) {                                                     
 const cant = (v, un) => { const t = usoTx(Math.round(v * 1000) / 1000) || '0'; return t + ' ' + un[0] + (v < 1 && v > 0 ? ' (' + Math.round(v * 1000) + ' ' + un[1] + ')' : ''); };
 const redLt = v => fmt(Math.round(v));
 // o = { nombre, u } desde un uso de la ficha, o { nombre, p } desde un producto del parte.
-// Se pregunta "¿cuántas hectáreas haces con la cuba llena?" y de ahí sale el caldo por hectárea (X.V), que es lo que se recuerda.
+// La dosis y los litros de caldo por hectárea salen de la ficha técnica; las hectáreas, del parte.
+function usoDelProducto(p) {                                                 // el uso elegido; si no se eligió, el del cultivo del parte cuando no hay duda
+  const U = usosDeProd(p), k = u => [u.cultivo, u.plaga, u.dosis].filter(Boolean).join(' · '), e = p.uso && U.find(u => k(u) === p.uso);
+  if (e) return e;
+  const c = parteCult(), L = c.length === 1 ? delProblema(U.filter(u => cultOk(c[0], u.cultivo))) : [];
+  return L.length && L.every(u => u.dosis === L[0].dosis && u.caldo === L[0].caldo) ? L[0] : null;
+}
+const rangoLt = c => c[0] === c[1] ? redLt(c[0]) : redLt(c[0]) + ' a ' + redLt(c[1]);
 function abrirCuba(o) {
-  const u = o.u, f = u && !usoHa(u) ? usoFac(u) : 0, c = u ? usoCaldo(u) : null, p = o.p;
-  const ha = typeof parte !== 'undefined' && parte ? haParte() : 0, L = usoNu(leeLS('cubaL'));
-  const V = usoNu((p && p.caldo) || leeLS('caldoHa')) || 0;
-  cubaX = { ...o, f, c, un: unidadDe(u ? [u] : usosDeProd(p), o.reg || (p && p.registro)), V: c ? Math.min(Math.max(V || c[0], c[0]), c[1]) : V };
-  const dosis = p ? +p.dosis_ha : u ? usoHa(u) : 0;
+  const p = o.p, u = o.u || (p && usoDelProducto(p)) || null, f = u && !usoHa(u) ? usoFac(u) : 0, c = u ? usoCaldo(u) : null;
+  const ha = typeof parte !== 'undefined' && parte ? haParte() : 0, rec = usoNu((p && p.caldo) || leeLS('caldoHa'));
+  const V = c ? (rec >= c[0] && rec <= c[1] ? rec : c[0]) : rec, mx = u ? +u.dmax || +u.dmin : 0;
+  cubaX = { ...o, u, f, c, modo: 'ha', un: unidadDe(u ? [u] : usosDeProd(p), o.reg || (p && p.registro)) };
+  const K = f && p && p.uso && p.caldo && +p.dosis_ha ? Math.min(mx, p.dosis_ha / p.caldo / f) : mx, dosis = p ? +p.dosis_ha : u ? usoHa(u) : 0;
   $('cubaTitulo').textContent = '🧮 ' + o.nombre;
-  $('cubaCuerpo').innerHTML = (u ? `<p class="nota">${esc([u.cultivo, u.plaga].filter(Boolean).join(' · '))}<br>Autorizado: <b>${esc(u.dosis || '—')}</b>${c ? ` · agua <b>${c[0] === c[1] ? c[0] : c[0] + ' - ' + c[1]} litros por hectárea</b>` : ''}</p>` : '') +
-    `<div class="fila dos"><label>Hectáreas que voy a tratar<input id="cuA" inputmode="decimal" autocomplete="off" value="${usoTx(ha)}"></label>
-      ${f ? `<label>Concentración (${esc(String(u.un).replace(/\s*\(.*/, ''))})<input id="cuK" inputmode="decimal" autocomplete="off" value="${usoTx(+u.dmax || +u.dmin)}"></label>`
+  $('cubaCuerpo').innerHTML = (u ? `<p class="nota">${esc([u.cultivo, u.plaga].filter(Boolean).join(' · '))}<br>Ficha técnica: dosis <b>${esc(u.dosis || '—')}</b>${c ? ` · caldo <b>${rangoLt(c)} l/ha</b>` : ''}</p>` : '') +
+    `<div class="cu-modo"><button type="button" data-cumodo="ha">Sé las hectáreas</button><button type="button" data-cumodo="lt">Sé los litros de caldo</button></div>
+    <div class="fila dos"><label id="cuAl">Hectáreas a tratar<input id="cuA" inputmode="decimal" autocomplete="off" value="${usoTx(ha)}"></label>
+      <label id="cuTl">Litros de caldo que preparo<input id="cuT" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 2000"></label>
+      ${f ? `<label>Dosis (${esc(String(u.un).replace(/\s*\(.*/, ''))})<input id="cuK" inputmode="decimal" autocomplete="off" value="${usoTx(K)}"></label>`
       : `<label>Dosis por hectárea<input id="cuD" inputmode="decimal" autocomplete="off" value="${usoTx(dosis)}"></label>`}</div>
-    <label>Litros que caben en la cuba<input id="cuL" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 1000" value="${usoTx(L)}"></label>
-    <label>¿Cuántas hectáreas haces con la cuba llena?<input id="cuH" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 2"></label>
-    <p id="cuN" class="nota"></p>
+    <div class="fila dos"><label>Litros de caldo por hectárea<input id="cuV" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 500" value="${usoTx(V)}"></label>
+      <label>Litros que caben en la cuba<input id="cuL" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 1000" value="${usoTx(usoNu(leeLS('cubaL')))}"></label></div>
+    <p class="nota">${c ? `La ficha técnica pide <b>${rangoLt(c)}</b> litros de caldo por hectárea. Pon los que gasta tu máquina.` : 'La ficha técnica no dice los litros de caldo: pon los que gasta tu máquina. Orientativo: herbicidas 200 a 400, insecticidas y fungicidas 300 a 500, árboles 500 a 1000.'} Caldo es el agua con el producto ya mezclado.</p>
+    <details class="cu-ayuda"><summary>¿No sabes cuántos gastas?</summary><label>¿Cuántas hectáreas haces con la cuba llena?<input id="cuH" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 2"></label></details>
     <div id="cuRes" class="cu-res"></div><p id="cuAv" class="dz-av oculto"></p>
     <button type="button" class="secundario" data-cerrar-cuba>Cerrar</button>`;
-  haCuba(); abrirDlg('dlgCuba'); $('dlgCuba').querySelector('.dialogo-caja').scrollTop = 0; cuentaCuba();
+  modoCuba('ha'); abrirDlg('dlgCuba'); $('dlgCuba').querySelector('.dialogo-caja').scrollTop = 0;
 }
-function haCuba() { const L = usoNu($('cuL').value); $('cuH').value = cubaX.V && L ? usoTx(L / cubaX.V) : ''; }
+function modoCuba(m) {
+  cubaX.modo = m; $('cuAl').classList.toggle('oculto', m !== 'ha'); $('cuTl').classList.toggle('oculto', m !== 'lt');
+  $('cubaCuerpo').querySelectorAll('[data-cumodo]').forEach(b => b.classList.toggle('activo', b.dataset.cumodo === m));
+  cuentaCuba();
+}
 function calculaCuba(X, L, V, D, K) {                                        // L litros de cuba · V caldo/ha · D dosis/ha · K concentración
   const a = []; let d = D, prod = 0;
   if (X.f) {
     if (V) { const r = usoCalcula(X.u, K, V, null); d = r.d; a.push(...r.a); prod = L / V * d; }
     else { prod = L * K * X.f; d = 0; const mx = +X.u.dmax || +X.u.dmin || 0; if (K > mx || K < (+X.u.dmin || mx)) a.push('La concentración está fuera de lo autorizado.');
-      if (usoTope(X.u)) a.push('El registro pone un máximo por hectárea: escribe cuántas hectáreas haces con la cuba para comprobarlo.'); }
+      if (usoTope(X.u)) a.push('El registro pone un máximo por hectárea: escribe los litros de caldo por hectárea para comprobarlo.'); }
   } else {
     prod = V ? L / V * D : 0;
-    if (X.u && D) { const m = usoMax(X.u); if (m && D > m * 1.001) a.push('Dosis por encima del máximo autorizado: ' + usoTx(m) + ' por hectárea.'); }
-    if (X.u && X.c && V && (V < X.c[0] || V > X.c[1])) a.push('Los litros de agua por hectárea están fuera de lo autorizado.');
+    if (X.u && !X.p && D) { const m = usoMax(X.u); if (m && D > m * 1.001) a.push('Dosis por encima del máximo autorizado: ' + usoTx(m) + ' por hectárea.'); }
+    if (X.u && X.c && V && (V < X.c[0] || V > X.c[1])) a.push('Los litros de caldo por hectárea no son los de la ficha técnica.');
     if (X.p && D) a.push(...avisosProd({ ...X.p, dosis_ha: D }));
   }
   return { d, prod, a, ha: V ? L / V : 0 };
 }
+// total de caldo = hectáreas x litros por hectárea; producto = dosis x hectáreas; por cuba, lo que toca a sus litros
+function repartoCuba(X, A, T, L, V, D, K) {
+  const lt = X.modo === 'lt', r = calculaCuba(X, L || V || 1, V, D, K), porL = V ? r.d / V : K * X.f, tot = lt ? T : A * V;
+  const n = L ? Math.floor(tot / L + 1e-6) : 0, q = L ? tot - n * L : 0;
+  return { a: r.a, tot, ha: lt ? (V ? T / V : 0) : A, prod: tot * porL, n, cuba: L * porL, resto: q > .5 ? q : 0, prodResto: q * porL };
+}
 function cuentaCuba() {
   const X = cubaX, v = id => ($(id) ? usoNu($(id).value) : 0); if (!X) return;
-  const A = v('cuA'), L = v('cuL'), V = X.V, D = v('cuD'), K = v('cuK'), r = calculaCuba(X, L, V, D, K);
-  $('cuN').textContent = V ? 'Gastas ' + redLt(V) + ' litros de agua por hectárea.' : '';
-  const falta = !X.f && !D ? 'Escribe la dosis por hectárea.' : X.f && !K ? 'Escribe la concentración.' : !L ? 'Escribe los litros que caben en la cuba.' : !V ? 'Escribe cuántas hectáreas haces con la cuba llena.' : '';
-  let h = falta ? `<p class="nota">${falta}</p>` : '';
-  if (!falta) {
-    if (A) {
-      const T = A * V, n = Math.floor(T / L + 1e-6), q = T - n * L, resto = q > .5 ? q : 0;
-      h = `<small>Para las ${usoTx(A)} hectáreas necesitas</small><strong>${redLt(T)} litros de agua</strong><strong>${esc(cant(A * r.d, X.un))} de producto</strong>
-        <div class="cu-parte"><b>Cómo repartirlo:</b>` + (n ? `<div class="cu-lin">🛢 ${n} ${n === 1 ? 'cuba llena' : 'cubas llenas'} de ${redLt(L)} litros: <b>${esc(cant(r.prod, X.un))}</b>${n > 1 ? ' en cada una' : ''}</div>` : '') +
-        (resto ? `<div class="cu-lin">🛢 ${n ? 'Otra' : 'Una cuba'} con ${redLt(resto)} litros de agua: <b>${esc(cant(resto / V * r.d, X.un))}</b></div>` : '') + '</div>';
-    } else h = `<small>En una cuba llena de ${redLt(L)} litros echa</small><strong>${esc(cant(r.prod, X.un))}</strong><span>Escribe las hectáreas para saber el total.</span>`;
-  }
-  $('cuRes').innerHTML = h;
+  const lt = X.modo === 'lt', A = v('cuA'), T = v('cuT'), L = v('cuL'), V = v('cuV'), D = v('cuD'), K = v('cuK');
+  const falta = lt && !T ? 'Escribe los litros de caldo que vas a preparar.' : !lt && !A ? 'Escribe las hectáreas.' : X.f ? (!K ? 'Escribe la dosis.' : !V && !lt ? 'Escribe los litros de caldo por hectárea.' : '') : !D ? 'Escribe la dosis por hectárea.' : !V ? 'Escribe los litros de caldo por hectárea.' : '';
+  const r = repartoCuba(X, A, T, L, V, D, K);
+  $('cuRes').innerHTML = falta ? `<p class="nota">${falta}</p>` :
+    `<small>${lt ? `Con ${redLt(T)} litros de caldo` : `Para ${usoTx(A)} hectáreas necesitas`}</small>` + (lt ? (r.ha ? `<strong>tratas ${usoTx(r.ha)} hectáreas</strong>` : '') : `<strong>${redLt(r.tot)} litros de caldo</strong>`) +
+    `<strong>${esc(cant(r.prod, X.un))} de producto</strong>` + (L ? `<div class="cu-parte"><b>Cuánto producto echar en la cuba:</b>` +
+      (r.n ? `<div class="cu-lin">🛢 ${r.n} ${r.n === 1 ? 'cuba llena' : 'cubas llenas'} de ${redLt(L)} litros: <b>${esc(cant(r.cuba, X.un))}</b>${r.n > 1 ? ' en cada una' : ''}</div>` : '') +
+      (r.resto ? `<div class="cu-lin">🛢 ${r.n ? 'La última' : 'Una cuba'}, hasta ${redLt(r.resto)} litros: <b>${esc(cant(r.prodResto, X.un))}</b></div>` : '') + '</div>' : '<span>Pon los litros de la cuba para saber cuánto echar en cada una.</span>');
   $('cuAv').textContent = r.a.join(' '); $('cuAv').classList.toggle('oculto', !r.a.length);
 }
 $('cubaCuerpo').addEventListener('input', e => {
-  const X = cubaX, L = usoNu($('cuL').value); if (!X) return;
-  if (e.target.id === 'cuH') { const H = usoNu(e.target.value); X.V = H && L ? L / H : 0; }
-  if (e.target.id === 'cuL') { if (X.V) haCuba(); else { const H = usoNu($('cuH').value); if (H && L) X.V = L / H; } }
+  if (!cubaX) return;
+  const L = usoNu($('cuL').value), H = usoNu($('cuH').value);
+  if (e.target.id === 'cuV') $('cuH').value = '';
+  if (H && L && (e.target.id === 'cuH' || e.target.id === 'cuL')) $('cuV').value = usoTx(L / H);
+  if (e.target.id === 'cuL' && L) guardaLS('cubaL', String(L));
+  if (/^cu[VHL]$/.test(e.target.id) && (e.target.id !== 'cuL' || H) && usoNu($('cuV').value)) guardaLS('caldoHa', $('cuV').value);
   cuentaCuba();
-  if (L) guardaLS('cubaL', String(L));
-  if (X.V && e.target.id === 'cuH') guardaLS('caldoHa', usoTx(X.V));
 });
+$('cubaCuerpo').addEventListener('click', e => { const b = e.target.closest('[data-cumodo]'); if (b && cubaX) modoCuba(b.dataset.cumodo); });
 const cerrarCuba = () => { cubaX = null; cerrarDlg('dlgCuba'); };
 $('cubaCuerpo').addEventListener('click', e => { if (e.target.closest('[data-cerrar-cuba]')) cerrarCuba(); });
 $('cubaCerrar').addEventListener('click', cerrarCuba);
