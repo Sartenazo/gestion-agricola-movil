@@ -569,6 +569,8 @@ function listaFiltrada(lista) {
     const f = l.filter(x => TRABAJOS_MAQ.includes(normal(x.nombre).trim().replace(/\s+/g, ' ')));
     return f.length ? f : l;
   }
+  // Trabajos a terceros (igual que en la base): sin las máquinas de tratar
+  if (parte && tipoDe(parte).terceros && lista === 'clases') return l.filter(x => !MAQ_TRAT.some(w => normal(x.nombre).includes(w)));
   if (!parte || !tipoDe(parte).tratamiento) return l;
   if (lista === 'equipos') return l.filter(x => MAQ_TRAT.some(w => normal(x.nombre).includes(w)));
   if (lista === 'tareas') return l.filter(x => TAREAS_TRAT.includes(normal(x.nombre).trim()));
