@@ -668,6 +668,13 @@ const normal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-
 // --- parcelas ---
 const claveLinea = l => l.id_parcela == null ? 'm:' + l.id : String(l.id_parcela);
 function parcelasEmpresa() { return cat.parcelas.filter(p => p.id_empresa === parte.id_empresa); }
+// Trabajos a terceros: un parte, una sola parcela (igual que en la base). Para otra parcela, otro parte
+const unaParcela = () => !!tipoDe(parte).terceros;
+function parcelaLlena() {
+  if (!unaParcela() || !parte.lineas.length) return false;
+  toast('Este parte ya tiene su parcela. Para ir a otra, termínalo y haz un parte nuevo.', 4500);
+  return true;
+}
 function lineaActiva() { return parte.lineas.find(l => l.id === parte.activa) || null; }
 function nombreParcela(p) {
   return p.poligono || p.parcela ? `Pol. ${p.poligono || '?'} · Parc. ${p.parcela || '?'}` : 'Parcela sin identificar';
@@ -699,7 +706,13 @@ function pintarParcelas() {
   ul.before(CAJA_ACTIVA);                      // sacarla antes de rehacer la lista
   const ro = soloLectura();
   pintarActiva();
-  $('btnElegirParcela').classList.toggle('oculto', ro);
+  const una = unaParcela();
+  $('btnElegirParcela').classList.toggle('oculto', ro || (una && parte.lineas.length > 0));
+  $('tituloParcelas').textContent = una && parte.lineas.length < 2 ? 'Parcela' : 'Parcelas';
+  $('ayudaParcelas').classList.toggle('oculto', una);
+  $('ayudaUna').classList.toggle('oculto', !una || ro);
+  $('ayudaUna').innerHTML = parte.lineas.length ? 'Cada parte es para <b>una sola parcela</b>. Si tienes que ir a otra, pulsa <b>Terminar y enviar</b> y haz un <b>parte nuevo</b>.'
+    : 'Cada parte es para <b>una sola parcela</b>. Al llegar, pulsa el botón, búscala y elígela: se guarda su ubicación GPS y la hora de entrada. Si no está en la lista, elige <b>"No está en la lista"</b> y se busca con el GPS dónde estás.';
   $('btnElegirParcela').textContent = parte.lineas.length ? '▶ Empezar en otra parcela' : '▶ Elegir parcela y empezar';
   if (!parte.id_empresa) {
     ul.innerHTML = ro ? '' : '<li class="nota">Elige primero la empresa.</li>';
@@ -749,12 +762,14 @@ function resumenParcelas() {
 }
 $('btnElegirParcela').addEventListener('click', () => {
   if (!parte.id_empresa) return toast('Elige primero la empresa');
+  if (parcelaLlena()) return;
   abrirSelector('parcelas');
 });
 
 // Empezar a trabajar en una parcela: cierra la anterior, abre un tramo nuevo y guarda el GPS
 async function empezarEn(clave, yaPreguntado) {
   if (!parte.id_empresa) return toast('Elige primero la empresa');
+  if (!parte.lineas.some(x => claveLinea(x) === clave) && parcelaLlena()) return;
   const act = lineaActiva();
   if (act && claveLinea(act) === clave) return toast('Ya estás trabajando en esta parcela');
   if (act && !yaPreguntado) return abrirTerminar({ luego: clave });   // primero terminar la anterior, con su hora
@@ -947,6 +962,7 @@ $('listaParcelas').addEventListener('input', e => {
 
 // Parcela que no está en la lista: se empieza ya y se identifica con el GPS + Catastro
 async function parcelaPorGps() {
+  if (parcelaLlena()) return;
   const ult = (await BD.leer('ultimosValores')) || {};
   const l = {
     id: uuid(), id_parcela: null, poligono: '', parcela: '', paraje: '', tipo_cultivo: '', superficie: null, sigpac: '',
@@ -958,6 +974,7 @@ async function parcelaPorGps() {
 }
 $('formOtraParcela').addEventListener('submit', async e => {
   e.preventDefault();
+  if (parcelaLlena()) return cerrarDlg('dlgParcela');
   const ult = (await BD.leer('ultimosValores')) || {};
   const l = {
     id: uuid(), id_parcela: null, poligono: $('opPoligono').value.trim(), parcela: $('opParcela').value.trim(),
@@ -1152,7 +1169,7 @@ $('btnTerminar').addEventListener('click', async () => {
   if (faltan.length) { toast('Falta ' + faltan.join(', ')); return; }
   if (parte.fecha > hoy()) { toast('La fecha no puede ser posterior a hoy'); return; }
   if (!parte.lineas.length && !confirm('No has apuntado ninguna parcela. ¿Terminar igualmente?')) return;
-  if (enCurso() && !lineaActiva() && !confirm('¿Terminar el parte y enviarlo a la oficina? Después ya no se podrá añadir más parcelas.')) return;
+  if (enCurso() && !lineaActiva() && !confirm(unaParcela() ? '¿Terminar el parte y enviarlo a la oficina?' : '¿Terminar el parte y enviarlo a la oficina? Después ya no se podrá añadir más parcelas.')) return;
 
   if (lineaActiva()) return abrirTerminar({ despues: () => $('btnTerminar').click() });   // hora de fin de la última parcela
   if (navigator.onLine && parte.lineas.some(l => l.id_parcela == null && !l.catastro && l.lat != null)) {
