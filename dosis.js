@@ -10,9 +10,9 @@ const CUL=(()=>{const I=/^(cereales$|cereales de invierno|herbaceas extensivas)/
  [/^cebolla/,/^cebolla$/,B],[/^ajo/,/^ajo$/,B],[/^(brocoli|brecol)/,/^brecol/,/^(hortalizas del genero brassica|horticolas)/],[/^colza/,/^colza/,E],[/^girasol/,/^girasol/,E],
  [/^barbecho/,/^barbecho/,/^areas no cultivadas \(agricolas/],[/^forestal/,/^forestal/]]})();
 function cultOk(a,b){const x=cuN(a),y=cuN(b);if(!x||!y)return false;if(/^especies vegetales/.test(y))return true;const c=CUL.find(z=>z[0].test(x));if(c)return c[1].test(y)||!!(c[2]&&c[2].test(y));const w=x.split(' ')[0].replace(/s$/,'');return w.length>3&&y.startsWith(w)}
-const usoNu=t=>+String(t==null?'':t).replace(/\s/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')||0,usoTx=v=>v?String(Math.round(v*1000)/1000).replace('.',','):'';
+const usoNu=t=>+String(t==null?'':t).replace(/\s/g,'').replace(/^0?\.(?=\d+$)/,'0,').replace(/\.(?=\d{3}\b)/g,'').replace(',','.')||0,usoTx=v=>{const c=Math.round(v*1e8)/1e4,k=Number.isInteger(c)?1e4:1e3;return v?String(Math.round(v*k)/k).replace('.',','):''};
 /* dosis por hectárea en l o kg; 0 si el registro la da en %, por hectolitro o en una nota */
-function usoHa(u){const v=+u.dmax||+u.dmin||0;if(!v||(u.un&&!/\/\s*ha/i.test(u.un)))return 0;return /^\s*(g|ml|cc)\s*\//i.test(u.un||'')?Math.round(v)/1000:v}
+function usoHa(u){const v=+u.dmax||+u.dmin||0;if(!v||(u.un&&!/\/\s*ha/i.test(u.un)))return 0;return /^\s*(g|ml|cc)\s*\//i.test(u.un||'')?Math.round(v*100)/1e5:v}
 /* litros o kilos de producto por litro de caldo que supone 1 unidad de concentración */
 const usoFac=u=>{const n=String(u.un||'').toLowerCase();return n.startsWith('%')?.01:/^(g|ml|cc)\/hl/.test(n)?.00001:/^(kg|l)\/hl/.test(n)?.01:0};
 function usoCaldo(u){const re=/(\d[\d.]*(?:,\d+)?)\s*(?:[-–a]\s*(\d[\d.]*(?:,\d+)?))?\s*l(?:itros)?\s*\/\s*ha/i,m=re.exec(u.caldo||'')||re.exec((/caldo[^.]{0,80}/i.exec(u.cond||'')||[''])[0]);if(!m)return null;const a=usoNu(m[1]),b=usoNu(m[2])||a;return a>=20?[Math.min(a,b),Math.max(a,b)]:null}
@@ -114,7 +114,7 @@ function cuentaDosis(calc) {
 }
 function avisoDosis(t) { $('dosAv').textContent = t; $('dosAv').classList.toggle('oculto', !t); }
 function ponerDosis(u, v) {
-  const p = dosisX.p; p.dosis_ha = Math.round(v * 1000) / 1000; p.uso = [u.cultivo, u.plaga, u.dosis].filter(Boolean).join(' · ');
+  const p = dosisX.p; p.dosis_ha = Math.round(v * 1e5) / 1e5; p.uso = [u.cultivo, u.plaga, u.dosis].filter(Boolean).join(' · ');
   if (!parte.problema && u.plaga) { parte.problema = u.plaga; $('pProblema').value = u.plaga; }
   dosisX = null; cerrarDlg('dlgDosis'); pintarProductos(); autoguardar();
   toast('Dosis de ' + p.producto + ': ' + usoTx(p.dosis_ha) + ' por hectárea');

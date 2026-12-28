@@ -464,7 +464,7 @@ function pintarSel() {
   const yaProd = new Set((parte.productos || []).map(x => String(x.id_producto)));
   const items = listaFiltrada(selActual).filter(x => !q || normal(x.nombre + ' ' + (x.cif || '') + ' ' + (x.registro || '')).includes(q));
   const sub = x => selActual === 'productos'
-    ? [x.registro ? 'Reg. ' + x.registro : '', x.dosis ? 'Dosis ' + fmt(x.dosis) + '/ha' : '', yaProd.has(String(x.id)) ? 'ya añadido' : ''].filter(Boolean).join(' · ')
+    ? [x.registro ? 'Reg. ' + x.registro : '', x.dosis ? 'Dosis ' + usoTx(x.dosis) + '/ha' : '', yaProd.has(String(x.id)) ? 'ya añadido' : ''].filter(Boolean).join(' · ')
     : selActual === 'fichas' ? (x.registro ? '📄 Reg. ' + x.registro : 'Sin nº de registro (no hay ficha oficial)')
     : (x.localidad || '');
   const sinNada = (selActual === 'clases' || selActual === 'equipos') && !q
@@ -628,8 +628,8 @@ function pintarProductos() {
     <div class="txt"><b>${esc(p.producto)}</b><span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span>${p.uso ? `<span class="dz-uso">${esc(p.uso)}</span>` : ''}</div>
     <div class="fila3">
       <label class="dosis"><span>Dosis/ha</span><input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(p.dosis_ha)}" data-campo="dosis" ${ro ? 'disabled' : ''}></label>
-      <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha ? fmt(Math.round(p.dosis_ha * 100) / 100) : '—'}</b><small>1 ha</small></div>
-      <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha && ha ? fmt(Math.round(p.dosis_ha * ha * 100) / 100) : '—'}</b><small>${ha ? fmt(Math.round(ha * 100) / 100) + ' ha' : 'sin ha'}</small></div>
+      <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha ? usoTx(p.dosis_ha) : '—'}</b><small>1 ha</small></div>
+      <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha && ha ? usoTx(Math.round(p.dosis_ha * ha * 1000) / 1000) : '—'}</b><small>${ha ? fmt(Math.round(ha * 100) / 100) + ' ha' : 'sin ha'}</small></div>
     </div>
     ${av(p).map(t => `<p class="dz-av">⚠ ${esc(t)}</p>`).join('')}
     ${!ro && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
