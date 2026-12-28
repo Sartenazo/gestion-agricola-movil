@@ -265,6 +265,7 @@
       id_empresa: p.id_empresa, empresa: p.empresa, clase: p.clase || '', faena: p.faena || '',
       maquina: p.maquina || '', kilos: p.kilos === '' || p.kilos == null ? '' : p.kilos,
       problema: p.problema || '',
+      fenologico: new Set((p.lineas || []).map(l => l.tipo_cultivo).filter(Boolean)).size > 1 ? '' : p.fenologico || '',   // estado del cultivo: solo si es uno
       productos: (p.productos || []).map((x, i) => ({ orden: i + 1, id_producto: x.id_producto == null ? '' : x.id_producto,
         producto: x.producto, registro: x.registro || '', dosis_ha: x.dosis_ha === '' || x.dosis_ha == null ? '' : x.dosis_ha })),
       observaciones: p.observaciones || '',

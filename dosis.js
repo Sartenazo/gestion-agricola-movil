@@ -101,7 +101,7 @@ function avisosProd(p) {
   cultivosParte().forEach(c => {
     const T = U.filter(u => cultOk(c, u.cultivo)), k = p.uso ? T.filter(u => [u.cultivo, u.plaga, u.dosis].filter(Boolean).join(' · ') === p.uso) : [], L = k.length ? k : delProblema(T);
     if (!L.length) return pon(1, 'No sale autorizado para ' + c + '.');
-    const e = epVarios(L, parte.fecha, '', F && F[6]), en = cultivosParte().length > 1 ? c + ': ' : '';
+    const e = epVarios(L, parte.fecha, cultivosParte().length > 1 ? '' : parte.fenologico, F && F[6]), en = cultivosParte().length > 1 ? c + ': ' : '';
     e.no.forEach(t => pon(1, en + t)); e.mira.forEach(t => pon(0, en + t));
     const ps = Math.max(0, ...L.map(u => parseInt(u.plazo) || 0));
     if (ps && parte.fecha) pon(0, en + 'plazo de seguridad ' + ps + ' días: no recolectar antes del ' + new Date(Date.parse(parte.fecha) + ps * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/') + '.');

@@ -292,7 +292,7 @@ async function nuevoParte(tipo) {
     id: uuid(), tipo, estado: 'nuevo', fecha: hoy(), hora_inicio: '', hora_fin: '',
     id_empresa: null, empresa: '', clase: t.maquina || t.terceros ? (ult.clase || '') : '', faena: '', maquina: t.tratamiento ? (ult.equipo || '') : '',
     cereal: t.cereal ? (ult.cereal || '') : '', riego: t.cereal ? (ult.riego || '') : '',
-    productos: [], problema: '',
+    productos: [], problema: '', fenologico: '',
     kilos: '', observaciones: '', gps: null, lineas: [], activa: null, creado_movil: null
   });
 }
@@ -349,7 +349,7 @@ function abrirParte(p) {
   $('tarjetaProductos').classList.toggle('oculto', !t.tratamiento);
   $('bloqueKilos').classList.toggle('oculto', !!t.tratamiento || !!t.terceros);
   if (!parte.productos) parte.productos = [];
-  $('pProblema').value = parte.problema || '';
+  $('pProblema').value = parte.problema || ''; $('pFeno').value = parte.fenologico || '';
   $('kilosTxt').textContent = t.kilos;
   // Vendimiadora/Cosechadora: arriba los kilos vendimiados/cosechados (suma de parcelas) y debajo los transportados (a mano)
   $('kilosAuto').classList.toggle('oculto', !!t.maquina); $('kilosNota').classList.toggle('oculto', !!t.maquina);
@@ -624,6 +624,7 @@ function pintarProductos() {
   if (!tipoDe(parte).tratamiento) return;
   const ro = soloLectura(), ha = haParte();
   const av = ro ? () => [] : avisosProd;
+  $('fenoVarios').classList.toggle('oculto', cultivosParte().length < 2);
   $('listaProductos').innerHTML = parte.productos.map((p, i) => `<li data-i="${i}">
     <div class="txt"><b>${esc(p.producto)}</b><span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span>${p.uso ? `<span class="dz-uso">${esc(p.uso)}</span>` : ''}</div>
     <div class="fila3">
@@ -659,7 +660,8 @@ $('listaProductos').addEventListener('click', e => {
   if (!confirm('¿Quitar ' + parte.productos[i].producto + ' del parte?')) return;
   parte.productos.splice(i, 1); pintarProductos(); autoguardar();
 });
-$('pProblema').addEventListener('change', () => { parte.problema = $('pProblema').value.trim(); autoguardar(); });
+$('pFeno').addEventListener('change', () => { parte.fenologico = $('pFeno').value; pintarProductos(); autoguardar(); });
+$('pProblema').addEventListener('change', () => { parte.problema = $('pProblema').value.trim(); pintarProductos(); autoguardar(); });
 
 const normal = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -1106,7 +1108,7 @@ function autoguardar(yaMismo) {
 function leerFormulario() {
   parte.fecha = $('pFecha').value;
   parte.observaciones = $('pObs').value.trim();
-  if (tipoDe(parte).tratamiento) parte.problema = $('pProblema').value.trim();
+  if (tipoDe(parte).tratamiento) { parte.problema = $('pProblema').value.trim(); parte.fenologico = $('pFeno').value; }
   recalcular();
 }
 async function recordarValores() {
