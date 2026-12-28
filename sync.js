@@ -272,7 +272,8 @@
       lat: p.gps ? p.gps.lat : '', lon: p.gps ? p.gps.lon : '',
       gps_precision_m: p.gps ? p.gps.precision : '', gps_fecha: p.gps ? p.gps.fecha : '',
       creado_movil: p.creado_movil,
-      lineas: (p.lineas || []).map((l, i) => ({
+      // Trabajo a terceros sin parcela: la unidad y la cantidad viajan igual
+      lineas: (p.tipo === 'terceros' && !(p.lineas || []).length && p.pre && p.pre.cantidad ? [{ id: p.id + '-1', id_parcela: null, unidad: p.pre.unidad, cantidad: p.pre.cantidad }] : p.lineas || []).map((l, i) => ({
         id: l.id, orden: i + 1, id_parcela: l.id_parcela == null ? '' : l.id_parcela,
         poligono: l.poligono || '', parcela: l.parcela || '', paraje: l.paraje || '',
         tipo_cultivo: l.tipo_cultivo || '', superficie: l.superficie == null ? '' : l.superficie,

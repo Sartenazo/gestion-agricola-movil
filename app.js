@@ -328,6 +328,7 @@ function recalcular() {
   $('pKilos').placeholder = tipoDe(parte).maquina && sumaLin ? fmt(sumaLin) + ' (suma de las parcelas)' : '0';
   $('kilosSuma').textContent = fmt(parte.kilos_parcelas || 0) + ' kg';
   if (tipoDe(parte).tratamiento && !document.activeElement.closest?.('#listaProductos')) pintarProductos();
+  pintarTcCant();
 }
 let reloj = null;
 function arrancarReloj() { pararReloj(); reloj = setInterval(() => { if (parte) { recalcular(); pintarActiva(); } }, 30000); }
@@ -670,6 +671,40 @@ const claveLinea = l => l.id_parcela == null ? 'm:' + l.id : String(l.id_parcela
 function parcelasEmpresa() { return cat.parcelas.filter(p => p.id_empresa === parte.id_empresa); }
 // Trabajos a terceros: un parte, una sola parcela (igual que en la base). Para otra parcela, otro parte
 const unaParcela = () => !!tipoDe(parte).terceros;
+// Unidad y cantidad de Trabajos a terceros: van debajo del tipo de trabajo. Con parcela son las suyas; sin parcela se guardan en parte.pre
+function tcDato() {
+  if (parte.lineas.length) return parte.lineas[0];
+  if (!parte.pre) {
+    const pre = parte.pre = { unidad: 'Hectareas', cantidad: '' }, p0 = parte;
+    BD.leer('ultimosValores').then(u => { if (u && u.unidad && !pre.tocada && parte === p0 && !parte.lineas.length) { pre.unidad = u.unidad; pintarTc(); } });
+  }
+  return parte.pre;
+}
+function pintarTc() {
+  if (!unaParcela()) return;
+  const varias = parte.lineas.length > 1;            // partes antiguos con varias parcelas: se siguen apuntando en cada una
+  $('tcCant').classList.toggle('oculto', varias); $('tcNota').classList.toggle('oculto', varias || soloLectura());
+  if (varias) return;
+  const d = tcDato(), U = ((cat && cat.unidades) || []).map(u => u.nombre); if (!U.length) U.push('Hectareas', 'Horas');
+  if (d.unidad && !U.includes(d.unidad)) U.push(d.unidad);
+  $('tcUnidad').innerHTML = U.map(u => `<option ${u === d.unidad ? 'selected' : ''}>${esc(u)}</option>`).join('');
+  pintarTcCant();
+}
+function pintarTcCant() {
+  if (!unaParcela() || parte.lineas.length > 1) return;
+  const d = tcDato(), i = $('tcCantidad'), h = esHoras(d.unidad), hect = /^hect/i.test(d.unidad || '');
+  if (document.activeElement !== i) i.value = d.cantidad == null ? '' : d.cantidad;
+  i.placeholder = h ? 'Horas' : 'Cantidad';
+  $('tcNota').textContent = d.cantidad_mano ? '' : h ? 'Las horas se cuentan solas con el reloj. Si no son esas, escríbelas.' : hect ? 'Las hectáreas se ponen solas al elegir la parcela. Si has hecho menos, escríbelas.' : 'Escribe la cantidad.';
+}
+// lo apuntado antes de elegir la parcela pasa a la parcela
+function tcALinea(l) {
+  if (!unaParcela() || !parte.pre) return l;
+  const p = parte.pre; l.unidad = p.unidad || l.unidad;
+  if (p.cantidad_mano) { l.cantidad = p.cantidad; l.cantidad_mano = true; l.cantidad_auto = false; }
+  else { l.cantidad = /^hect/i.test(l.unidad) && l.superficie ? num(l.superficie) : ''; }
+  parte.pre = null; return l;
+}
 function parcelaLlena() {
   if (!unaParcela() || !parte.lineas.length) return false;
   toast('Este parte ya tiene su parcela. Para ir a otra, termínalo y haz un parte nuevo.', 4500);
@@ -707,6 +742,7 @@ function pintarParcelas() {
   const ro = soloLectura();
   pintarActiva();
   const una = unaParcela();
+  pintarTc();
   $('btnElegirParcela').classList.toggle('oculto', ro || (una && parte.lineas.length > 0));
   $('tituloParcelas').textContent = una && parte.lineas.length < 2 ? 'Parcela' : 'Parcelas';
   $('ayudaParcelas').classList.toggle('oculto', una);
@@ -739,9 +775,9 @@ function htmlParcela(p, linea) {
       ${linea.horas_mano != null && linea.horas_mano !== '' ? `<span class="aviso-mano">✎ Horas puestas a mano: ${fmt(linea.horas_mano)} h</span>` : ''}
       ${manual ? `<span class="manual">AÑADIDA A MANO · ${linea.catastro ? '📍 DATOS DEL CATASTRO' + (linea.catastro.municipio ? ' (' + esc(linea.catastro.municipio) + ')' : '') : linea.lat != null ? 'SE BUSCARÁ EN EL CATASTRO' : 'SIN UBICACIÓN'}</span>` : ''}
       ${linea.aviso_catastro ? `<span class="aviso-mano">⚠ ${esc(linea.aviso_catastro)}</span>` : ''}</span></div>
-    <div class="cant">
+    ${unaParcela() && parte.lineas.length < 2 ? '' : `<div class="cant">
       <input type="number" inputmode="decimal" step="any" min="0" placeholder="${esHoras(linea.unidad) ? 'Horas' : 'Cantidad'}" value="${esc(linea.cantidad)}" data-campo="cantidad" ${ro ? 'disabled' : ''}>
-      <select data-campo="unidad" ${ro ? 'disabled' : ''}>${unidades}</select></div>
+      <select data-campo="unidad" ${ro ? 'disabled' : ''}>${unidades}</select></div>`}
     ${tipoDe(parte).maquina ? `<label class="kilos-linea">Kilos de esta parcela<input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(linea.kilos == null ? '' : linea.kilos)}" data-campo="kilos" ${ro ? 'disabled' : ''}></label>` : ''}
     ${tieneMapa(linea) ? `<div class="mapas">
       <button type="button" data-accion="mapaCat">🗺 Mapa Catastro</button>
@@ -784,7 +820,7 @@ async function empezarEn(clave, yaPreguntado) {
           tipo_cultivo: p.tipo_cultivo, superficie: p.superficie, sigpac: p.sigpac,
           cantidad: /^hect/i.test(unidad) ? num(p.superficie) : '', unidad, observaciones: '',
           lat: null, lon: null, precision: null, tramos: [], tipo_cereal: parte.cereal || '', cereal: parte.riego || '' };
-    parte.lineas.push(l);
+    parte.lineas.push(tcALinea(l));
   }
   l.tramos.push({ inicio: ahora, fin: null });
   parte.activa = l.id;
@@ -933,9 +969,29 @@ $('listaParcelas').addEventListener('click', e => {
     const l = parte.lineas[idx];
     if (l.tramos.length && !confirm('¿Quitar ' + nombreParcela(l) + ' del parte? Se perderán sus horas.')) return;
     if (parte.activa === l.id) { parte.activa = null; pararVigilancia(); }
+    if (unaParcela() && parte.lineas.length === 1) parte.pre = { unidad: l.unidad, tocada: true, cantidad: l.cantidad_mano ? l.cantidad : '', cantidad_mano: !!l.cantidad_mano };
     parte.lineas.splice(idx, 1);
     recalcular(); pintarParcelas(); autoguardar(true);
   }
+});
+$('tcUnidad').addEventListener('change', () => {
+  const d = tcDato(); d.unidad = $('tcUnidad').value; d.tocada = true;
+  // al cambiar de unidad, la cantidad de antes ya no vale: horas del reloj, hectáreas de la parcela o a mano
+  d.cantidad_mano = false; d.cantidad_auto = esHoras(d.unidad);
+  d.cantidad = /^hect/i.test(d.unidad) && d.superficie ? num(d.superficie) : '';
+  BD.leer('ultimosValores').then(u => BD.guardar('ultimosValores', Object.assign(u || {}, { unidad: d.unidad })));
+  $('tcCantidad').blur(); recalcular(); autoguardar();
+});
+$('tcCantidad').addEventListener('input', () => {
+  const d = tcDato(), v = $('tcCantidad').value;
+  d.tocada = true; d.cantidad_mano = v !== '';
+  d.cantidad = v === '' ? '' : Math.max(0, num(v)); d.cantidad_auto = v === '' && esHoras(d.unidad);
+  pintarTcCant(); autoguardar();
+});
+$('tcCantidad').addEventListener('change', () => {
+  const d = tcDato();
+  if ($('tcCantidad').value === '' && /^hect/i.test(d.unidad || '') && d.superficie) d.cantidad = num(d.superficie);
+  $('tcCantidad').blur(); recalcular(); autoguardar();
 });
 $('listaParcelas').addEventListener('change', e => {
   const li = e.target.closest('li[data-clave]'); if (!li || !e.target.dataset.campo || e.target.dataset.campo === 'horas_mano') return;
@@ -969,7 +1025,7 @@ async function parcelaPorGps() {
     cantidad: '', unidad: tipoDe(parte).unidad || ult.unidad || 'Hectareas', observaciones: 'Parcela añadida a mano en el móvil',
     lat: null, lon: null, precision: null, tramos: [], tipo_cereal: parte.cereal || '', cereal: parte.riego || '', _busca: 'gps'
   };
-  parte.lineas.push(l);
+  parte.lineas.push(tcALinea(l));
   empezarEn(claveLinea(l));
 }
 $('formOtraParcela').addEventListener('submit', async e => {
@@ -982,7 +1038,7 @@ $('formOtraParcela').addEventListener('submit', async e => {
     cantidad: '', unidad: tipoDe(parte).unidad || ult.unidad || 'Hectareas', observaciones: 'Parcela añadida a mano en el móvil',
     lat: null, lon: null, precision: null, tramos: [], tipo_cereal: parte.cereal || '', cereal: parte.riego || ''
   };
-  parte.lineas.push(l);
+  parte.lineas.push(tcALinea(l));
   cerrarDlg('dlgParcela');
   empezarEn(claveLinea(l));
 });
@@ -1180,7 +1236,7 @@ $('btnTerminar').addEventListener('click', async () => {
   clearTimeout(tAuto);
   parte.activa = null;
   recalcular();
-  if (parte.lineas.some(l => l.cantidad === '') && !confirm('Hay parcelas sin cantidad. ¿Enviar igualmente?')) return;
+  if ((parte.lineas.some(l => l.cantidad === '') || (unaParcela() && !parte.lineas.length && !tcDato().cantidad)) && !confirm(unaParcela() ? 'Falta poner la cantidad. ¿Enviar igualmente?' : 'Hay parcelas sin cantidad. ¿Enviar igualmente?')) return;
   if (tipoDe(parte).tratamiento && parte.productos.some(p => p.dosis_ha === '' || p.dosis_ha == null) &&
       !confirm('Hay productos sin dosis por hectárea. ¿Enviar igualmente?')) return;
   if (enCurso()) {
