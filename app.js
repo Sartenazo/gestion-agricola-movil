@@ -695,14 +695,15 @@ function pintarTcCant() {
   const d = tcDato(), i = $('tcCantidad'), h = esHoras(d.unidad), hect = /^hect/i.test(d.unidad || '');
   if (document.activeElement !== i) i.value = d.cantidad == null ? '' : d.cantidad;
   i.placeholder = h ? 'Horas' : 'Cantidad';
-  $('tcNota').textContent = d.cantidad_mano ? '' : h ? 'Las horas se cuentan solas con el reloj. Si no son esas, escríbelas.' : hect ? 'Las hectáreas se ponen solas al elegir la parcela. Si has hecho menos, escríbelas.' : 'Escribe la cantidad.';
+  $('tcNota').textContent = d.cantidad_mano ? '' : h ? 'Las horas se cuentan solas con el reloj. Si no son esas, escríbelas.' : hect ? 'Escribe las hectáreas que se le cobran al cliente.' : 'Escribe la cantidad que se le cobra al cliente.';
 }
 // lo apuntado antes de elegir la parcela pasa a la parcela
 function tcALinea(l) {
-  if (!unaParcela() || !parte.pre) return l;
+  if (!unaParcela()) return l;
+  if (!parte.pre) { l.cantidad = ''; return l; }
   const p = parte.pre; l.unidad = p.unidad || l.unidad;
   if (p.cantidad_mano) { l.cantidad = p.cantidad; l.cantidad_mano = true; l.cantidad_auto = false; }
-  else { l.cantidad = /^hect/i.test(l.unidad) && l.superficie ? num(l.superficie) : ''; }
+  else l.cantidad = '';          // es lo que se cobra al cliente: nunca se pone sola la superficie de la parcela
   parte.pre = null; return l;
 }
 function parcelaLlena() {
@@ -976,9 +977,9 @@ $('listaParcelas').addEventListener('click', e => {
 });
 $('tcUnidad').addEventListener('change', () => {
   const d = tcDato(); d.unidad = $('tcUnidad').value; d.tocada = true;
-  // al cambiar de unidad, la cantidad de antes ya no vale: horas del reloj, hectáreas de la parcela o a mano
+  // al cambiar de unidad, la cantidad de antes ya no vale: horas del reloj o a mano
   d.cantidad_mano = false; d.cantidad_auto = esHoras(d.unidad);
-  d.cantidad = /^hect/i.test(d.unidad) && d.superficie ? num(d.superficie) : '';
+  d.cantidad = '';
   BD.leer('ultimosValores').then(u => BD.guardar('ultimosValores', Object.assign(u || {}, { unidad: d.unidad })));
   $('tcCantidad').blur(); recalcular(); autoguardar();
 });
@@ -989,8 +990,6 @@ $('tcCantidad').addEventListener('input', () => {
   pintarTcCant(); autoguardar();
 });
 $('tcCantidad').addEventListener('change', () => {
-  const d = tcDato();
-  if ($('tcCantidad').value === '' && /^hect/i.test(d.unidad || '') && d.superficie) d.cantidad = num(d.superficie);
   $('tcCantidad').blur(); recalcular(); autoguardar();
 });
 $('listaParcelas').addEventListener('change', e => {
@@ -1086,7 +1085,7 @@ async function completarConCatastro(l, avisar) {
   if (c.poligono) { l.poligono = c.poligono; l.parcela = c.parcela; }
   if (!l.paraje) l.paraje = c.paraje;
   if (!l.tipo_cultivo) l.tipo_cultivo = c.cultivo;
-  if (c.superficie) { l.superficie = c.superficie; if (/^hect/i.test(l.unidad) && l.cantidad === '') l.cantidad = c.superficie; }
+  if (c.superficie) { l.superficie = c.superficie; if (/^hect/i.test(l.unidad) && l.cantidad === '' && !unaParcela()) l.cantidad = c.superficie; }
   if (c.cp && c.poligono) l.sigpac = `${+c.cp}-${+c.cm}-${c.poligono}-${c.parcela}`;
   // ¿Esa parcela ya está en la lista de la empresa?
   const enLista = parcelasEmpresa().find(p => +p.poligono === +l.poligono && +p.parcela === +l.parcela);
