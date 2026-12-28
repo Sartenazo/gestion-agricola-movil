@@ -86,7 +86,7 @@ function abrirCuba(o) {
   cubaX = { ...o, u, f, c, modo: 'ha', un: unidadDe(u ? [u] : usosDeProd(p), o.reg || (p && p.registro)) };
   const K = f && p && p.uso && p.caldo && +p.dosis_ha ? Math.min(mx, p.dosis_ha / p.caldo / f) : mx, dosis = p ? +p.dosis_ha : u ? usoHa(u) : 0;
   $('cubaTitulo').textContent = '🧮 ' + o.nombre;
-  $('cubaCuerpo').innerHTML = (u ? `<p class="nota">${esc([u.cultivo, u.plaga].filter(Boolean).join(' · '))}<br>Ficha técnica: dosis <b>${esc(u.dosis || '—')}</b>${c ? ` · caldo <b>${rangoLt(c)} l/ha</b>` : ''}</p>` : '') +
+  $('cubaCuerpo').innerHTML = (p && typeof parte !== 'undefined' && parte ? cajaAvisos(avisosProd(p).filter(z => z.no)) : '') + (u ? `<p class="nota">${esc([u.cultivo, u.plaga].filter(Boolean).join(' · '))}<br>Ficha técnica: dosis <b>${esc(u.dosis || '—')}</b>${c ? ` · caldo <b>${rangoLt(c)} l/ha</b>` : ''}</p>` : '') +
     `<div class="cu-modo"><button type="button" data-cumodo="ha">Sé las hectáreas</button><button type="button" data-cumodo="lt">Sé los litros de caldo</button></div>
     <div class="fila dos"><label id="cuAl">Hectáreas a tratar<input id="cuA" inputmode="decimal" autocomplete="off" value="${usoTx(ha)}"></label>
       <label id="cuTl">Litros de caldo que preparo<input id="cuT" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo 2000"></label>
@@ -115,7 +115,7 @@ function calculaCuba(X, L, V, D, K) {                                        // 
     prod = V ? L / V * D : 0;
     if (X.u && !X.p && D) { const m = usoMax(X.u); if (m && D > m * 1.001) a.push('Dosis por encima del máximo autorizado: ' + usoTx(m) + ' por hectárea.'); }
     if (X.u && X.c && V && (V < X.c[0] || V > X.c[1])) a.push('Los litros de caldo por hectárea no son los de la ficha técnica.');
-    if (X.p && D) a.push(...avisosProd({ ...X.p, dosis_ha: D }));
+    if (X.p && D) a.push(...avisosProd({ ...X.p, dosis_ha: D }).filter(z => z.no).map(z => z.t));
   }
   return { d, prod, a, ha: V ? L / V : 0 };
 }

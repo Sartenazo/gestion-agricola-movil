@@ -631,7 +631,7 @@ function pintarProductos() {
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha ? usoTx(p.dosis_ha) : '—'}</b><small>1 ha</small></div>
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha && ha ? usoTx(Math.round(p.dosis_ha * ha * 1000) / 1000) : '—'}</b><small>${ha ? fmt(Math.round(ha * 100) / 100) + ' ha' : 'sin ha'}</small></div>
     </div>
-    ${av(p).map(t => `<p class="dz-av">⚠ ${esc(t)}</p>`).join('')}
+    ${cajaAvisos(av(p))}
     ${!ro && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
     ${ro ? '' : '<button type="button" class="ficha" data-accion="cubaProd">🧮 Cuba</button>'}
     ${p.registro ? '<button type="button" class="ficha" data-accion="fichaProd" aria-label="Ver ficha oficial">📄 Ficha</button>' : ''}
@@ -969,7 +969,7 @@ $('formOtraParcela').addEventListener('submit', async e => {
 });
 $('pObs').addEventListener('change', () => { parte.observaciones = $('pObs').value.trim(); autoguardar(); });
 $('pKilos').addEventListener('change', () => { recalcular(); autoguardar(); });
-$('pFecha').addEventListener('change', () => { parte.fecha = $('pFecha').value; pintarAvisoCurso(); autoguardar(); });
+$('pFecha').addEventListener('change', () => { parte.fecha = $('pFecha').value; pintarAvisoCurso(); pintarProductos(); autoguardar(); });
 
 
 // ---------- Catastro (Sede Electrónica del Catastro, servicio público) ----------

@@ -29,6 +29,55 @@ function usoCalcula(u,k,v,D){const f=usoFac(u),c=usoCaldo(u),t=usoTope(u),mx=+u.
  else if(!t&&f&&c&&d>mx*c[0]*f*1.01)a.push('Es mucha dosis: con más agua se suele usar menos concentración. Mira la etiqueta.');
  return{d,a}}
 /* ---- fin de las cuentas compartidas ---- */
+/* ---- época y estado del cultivo: LAS MISMAS REGLAS en el programa y en la app del móvil ---- */
+const EPM=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
+ EPE=['brotación o reposo','hojas','brotes laterales','crecimiento del tallo','partes que se cosechan','botones florales','floración','desarrollo del fruto','maduración','reposo'];
+/* estados del cultivo (escala BBCH, 0-99) que deja la ficha: si = tramos permitidos, no = tramos prohibidos */
+function epEstados(t0){const t=cuN(t0).replace(/bbch\s*>\s*/g,'desde bbch '),si=[],no=[];let pend=null,ini=0,m;const mete=(L,a,b)=>{a=Math.max(0,a);b=Math.min(99,b);if(a<=b)L.push([a,b]);else L.push([a,99],[0,b])};
+ const re=/bbch[\s:.-]*(\d{1,2})\b(?:\s*(?:\([^)]{0,160}\)\s*(?:[-–]|a|al|hasta)|[-–\/]|a|al|y|hasta)\s*(?:el\s+)?(?:bbch[\s:.-]*)?(\d{2})\b(?!\s*(?:dias|%|l\/|kg)))?/g;
+ while(m=re.exec(t)){const ctx=t.slice(ini,m.index),X=+m[1],Y=m[2]?+m[2]:null,fr=ctx.split(/[.;]\s/).pop(),neg=/\bno (se )?(debe |deben |debera |podra )?(aplicar|tratar|efectuar|realizar|usar|utilizar)|\b(evitar|excepto|salvo)\b/.test(fr);ini=re.lastIndex;
+  const u=[...fr.matchAll(/\b(desde|a partir de|entre|hasta|antes del?|despues del?)\b/g)].map(z=>z[1].replace(/del$/,'de')).pop()||'';
+  if(pend!=null&&(neg||(Y!=null&&u!=='hasta'))){si.push([pend,99]);pend=null}
+  if(Y!=null){if(neg)mete(no,X,Y);else if(pend!=null&&u==='hasta')mete(si,pend,Y);else mete(si,X,Y);pend=null;continue}
+  if(neg){if(u==='antes de')mete(no,0,X-1);else if(u==='despues de')X<99&&mete(no,X+1,99);else if(u==='desde'||u==='a partir de')mete(no,X,99);else if(u==='hasta')mete(no,0,X);else mete(no,X,X%10?X:X+9);continue}
+  if(pend!=null){mete(si,pend,u==='antes de'?X-1:X);pend=null;continue}
+  if(u==='hasta')mete(si,0,X);else if(u==='antes de')mete(si,0,X-1);else if(u==='desde'||u==='a partir de'||u==='entre')pend=X;else if(u==='despues de')mete(si,X+1,99);else mete(si,X,X%10?X:X+9)}
+ if(pend!=null)si.push([pend,99]);
+ const fl=/\bno (?:se )?(?:debe |deben |debera |podra )?(?:aplicar|tratar|efectuar|realizar|usar|utilizar)[^.;]{0,60}?\b(?:en|durante)\s+(?:la\s+|el\s+(?:periodo|epoca)\s+de\s+(?:la\s+)?|plena\s+)?floracion/.test(t);if(fl)no.push([60,69]);
+ if(!si.length&&!fl){const pre=/\bpre-?\s?floracion|antes de (la )?floracion/.test(t),pos=/\bpost-?\s?floracion|despues de (la )?floracion|caida de petalos/.test(t);
+  if(/recoleccion( de la cosecha)? y la floracion de la siguiente/.test(t))si.push([90,99],[0,59]);
+  else if(pre&&pos)si.push([0,59],[70,99]);else if(pre)si.push([0,59]);
+  else if(/hasta (el )?(comienzo|inicio) de la maduracion/.test(t))si.push([0,80])}
+ return{si,no:no.filter((z,i)=>no.findIndex(q=>q+''===z+'')===i)}}
+const epUlt=[31,29,31,30,31,30,31,31,30,31,30,31],epSig=v=>v%100<epUlt[Math.floor(v/100)-1]?v+1:(Math.floor(v/100)%12+1)*100+1,epAnt=v=>v%100>1?v-1:((Math.floor(v/100)+10)%12+1)*100+epUlt[(Math.floor(v/100)+10)%12];
+/* fechas del año (mes*100+día) que deja la ficha */
+function epMeses(t0){const t=cuN(t0).replace(/setiembre/g,'septiembre'),si=[],no=[];let m;const M='('+EPM.join('|')+')',Q='(?:(principios?|comienzos?|mediados|finales|fin)\\s+de\\s+|(\\d{1,2})\\s*(?:de\\s+)?)?',nu=(q,d,mes,fin)=>(EPM.indexOf(mes)+1)*100+(d?+d:/^(prin|com)/.test(q||'')?10:q==='mediados'?15:fin?epUlt[EPM.indexOf(mes)]:1);
+ const re=new RegExp('(?:\\b(?:desde|entre|de|del|durante|el)\\s+|\\(|\\s|^)(?:el\\s+)?'+Q+M+'\\s*(?:hasta|y|al?|-|–)\\s*(?:el\\s+)?'+Q+M+'\\b','g');
+ while(m=re.exec(t)){const fr=t.slice(Math.max(0,m.index-90),m.index+6).split(/[.;]\s/).pop(),neg=/\bno (se )?(debe |deben |podra )?(aplicar|tratar|efectuar|realizar|usar|utilizar)|\b(evitar|prohibid)/.test(fr),L=neg?no:si;L.push([nu(m[1],m[2],m[3],0),nu(m[4],m[5],m[6],1)])}
+ const r1=new RegExp('\\bno (?:se )?(?:debe |podra )?(?:aplicar|tratar|usar|utilizar)[^.;]{0,30}\\b(antes|despues) del?\\s+(?:dia\\s+)?'+Q+M,'g');
+ while(m=r1.exec(t)){const f=nu(m[2],m[3],m[4],m[1]==='despues');m[1]==='antes'?no.push([101,epAnt(f)]):no.push([epSig(f),1231])}
+ if(!si.length&&!no.length&&(m=/\b(?:aplicar|tratar|solo)\b[^.;]{0,40}\ben (?:el |la )?(primavera|verano|otono|invierno)(?:\s*(?:-|–|y|o|e)\s*(primavera|verano|otono|invierno))?/.exec(t))){const S={primavera:[301,630],verano:[601,930],otono:[901,1231],invierno:[1201,331]};si.push([S[m[1]][0],S[m[2]||m[1]][1]])}
+ return{si,no}}
+const epDentro=(v,[a,b])=>a<=b?v>=a&&v<=b:v>=a||v<=b,epDia=v=>(v%100)+' de '+EPM[Math.floor(v/100)-1],
+ epTr=L=>L.map(([a,b])=>a===0&&b>=99?'siempre':a===0?`hasta el estado ${b} (${EPE[Math.floor(b/10)]})`:b>=99?`desde el estado ${a} (${EPE[Math.floor(a/10)]})`:`del estado ${a} (${EPE[Math.floor(a/10)]}) al ${b} (${EPE[Math.floor(b/10)]})`).join(', o ');
+/* estado apuntado en el registro («60 Floración») como tramo BBCH; las casillas de la lista cubren hasta la siguiente */
+function epMio(f){const m=/^\s*(\d{1,2})/.exec(f||'');if(!m)return null;const n=+m[1];return n%10?[n,n]:n===10?[10,29]:n===30?[30,49]:[n,n+9]}
+/* {no:[no se puede], mira:[hay que comprobarlo]} de un uso, con la fecha (aaaa-mm-dd), el estado apuntado y las condiciones generales de la ficha */
+function epUso(u,fecha,est,gen){const t=[u.bbch,u.cond].filter(Boolean).join('. '),no=[],mira=[],E=epEstados(t),F=epMeses(t),d=fecha?+fecha.slice(5,7)*100+ +fecha.slice(8,10):0,rec=/se recomienda/i.test(t);
+ if(d){const p=F.no.find(z=>epDentro(d,z));if(p)no.push(`En esa fecha no se puede aplicar: la ficha lo prohíbe del ${epDia(p[0])} al ${epDia(p[1])}.`);
+  else if(F.si.length&&!F.si.some(z=>epDentro(d,z)))(rec?mira:no).push(`${rec?'La ficha recomienda otra fecha':'Fuera de fecha: la ficha solo lo permite'}: ${F.si.map(z=>'del '+epDia(z[0])+' al '+epDia(z[1])).join(', o ')}.`)}
+ const m=epMio(est);
+ if(!m){const w=[];if(E.si.length&&!E.si.some(z=>z[0]===0&&z[1]>=99))w.push('solo se puede '+epTr(E.si));if(E.no.length)w.push('no se puede '+epTr(E.no));if(w.length)mira.push(`Depende del estado del cultivo: ${w.join('; ')}.`)}
+ else{const cho=z=>m[0]<=z[1]&&m[1]>=z[0],den=z=>m[0]>=z[0]&&m[1]<=z[1],q=E.no.find(cho);
+  if(q)(den(q)?no:mira).push(`${den(q)?'El cultivo está en un estado en el que no se puede aplicar':'Mira bien el estado del cultivo'}: la ficha lo prohíbe ${epTr(E.no)}.`);
+  else if(E.si.length){if(!E.si.some(cho))no.push(`El cultivo está en un estado en el que no se puede aplicar: la ficha solo lo permite ${epTr(E.si)}.`);else if(!E.si.some(den))mira.push(`Mira bien el estado del cultivo: la ficha solo lo permite ${epTr(E.si)}.`)}}
+ if(gen){const G=epEstados(String(gen).split(/(?<=[.\r\n])\s*/).filter(z=>/no\s+(se\s+)?(debe\s+|deben\s+)?(aplicar|tratar)/i.test(z)&&/floraci|bbch/i.test(z)).join(' ')).no,q=G.length&&m&&G.find(z=>m[0]<=z[1]&&m[1]>=z[0]);if(q)mira.push(`La ficha prohíbe aplicarlo ${epTr(G)}${/polinizaci|abeja/i.test(gen)?' en los cultivos que polinizan las abejas':''}.`)}
+ if(!E.si.length&&!E.no.length&&!F.si.length&&!F.no.length&&/floraci|recolecci|cosecha|madura|brotaci|emergencia|trasplante|reposo|vegetativ|siembra|hojas|frutos?\b/i.test(t))mira.push(`La ficha pone condiciones que tienes que leer tú: «${t.replace(/\s+/g,' ').replace(/ver (en )?el apartado.*$/i,'').trim().slice(0,220)}».`);
+ return{no,mira}}
+/* varios usos posibles: solo es «no» si ninguno vale */
+function epVarios(L,fecha,est,gen){const R=L.map(u=>epUso(u,fecha,est,gen)),ok=R.filter(z=>!z.no.length);if(!R.length)return{no:[],mira:[]};if(!ok.length)return{no:[...new Set(R.flatMap(z=>z.no))].slice(0,3),mira:[]};
+ if(ok.some(z=>!z.mira.length)&&ok.length===R.length)return{no:[],mira:[]};const mi=[...new Set(ok.flatMap(z=>z.mira))].slice(0,3);if(ok.length<R.length)mi.unshift(`Vale para unas plagas y para otras no: elige bien el uso (${R.length-ok.length} de ${R.length} no se pueden ahora).`);return{no:[],mira:mi}}
+/* ---- fin de época y estado ---- */
 
 let USOS = null, dosisX = null;      // USOS: usos guardados · dosisX: lo que se está eligiendo
 async function cargarUsos() { try { USOS = (await BD.leer('usos')) || null; } catch (e) { USOS = null; } return USOS; }
@@ -44,14 +93,20 @@ const delProblema = L => {           // si ya está puesto el problema fitosanit
   const q = cuN(parte.problema).slice(0, 6); if (!q) return L;
   const r = L.filter(u => cuN(u.plaga).includes(q)); return r.length ? r : L;
 };
-// avisos de un producto con las parcelas del parte: cultivo no autorizado o dosis de más
+// avisos de un producto con las parcelas del parte: cultivo, fecha, estado del cultivo y dosis. no = no se puede usar así · mi = hay que mirarlo
 function avisosProd(p) {
-  const U = usosDeProd(p), r = []; if (!U.length) return r;
+  const U = usosDeProd(p), r = [], pon = (no, t) => { if (!r.some(z => z.t === t)) r.push({ no, t }); }; if (!U.length) return r;
+  const F = USOS && USOS.F && USOS.F[String(p.registro || '').trim()];
+  if (F && F[3] && F[3] !== 'Vigente') pon(0, 'Figura como «' + F[3] + '» en el registro: pregunta en la oficina antes de usarlo.');
   cultivosParte().forEach(c => {
-    const L = delProblema(U.filter(u => cultOk(c, u.cultivo)));
-    if (!L.length) return r.push('No sale autorizado para ' + c + '.');
+    const T = U.filter(u => cultOk(c, u.cultivo)), k = p.uso ? T.filter(u => [u.cultivo, u.plaga, u.dosis].filter(Boolean).join(' · ') === p.uso) : [], L = k.length ? k : delProblema(T);
+    if (!L.length) return pon(1, 'No sale autorizado para ' + c + '.');
+    const e = epVarios(L, parte.fecha, '', F && F[6]), en = cultivosParte().length > 1 ? c + ': ' : '';
+    e.no.forEach(t => pon(1, en + t)); e.mira.forEach(t => pon(0, en + t));
+    const ps = Math.max(0, ...L.map(u => parseInt(u.plazo) || 0));
+    if (ps && parte.fecha) pon(0, en + 'plazo de seguridad ' + ps + ' días: no recolectar antes del ' + new Date(Date.parse(parte.fecha) + ps * 864e5).toISOString().slice(0, 10).split('-').reverse().join('/') + '.');
     const m = L.map(usoMax), mx = Math.max(...m);
-    if (+p.dosis_ha && m.every(v => v > 0) && +p.dosis_ha > mx * 1.001) r.push('Dosis por encima del máximo para ' + c + ': ' + usoTx(mx) + ' por hectárea.');
+    if (+p.dosis_ha && m.every(v => v > 0) && +p.dosis_ha > mx * 1.001) pon(1, 'Dosis por encima del máximo para ' + c + ': ' + usoTx(mx) + ' por hectárea.');
   });
   return r;
 }
@@ -84,6 +139,11 @@ function pasoCultivos() {
     bl('Cultivos de este parte', A) + bl('Cultivos de esta empresa', B) + bl(A.length || B.length ? 'Otros cultivos autorizados' : 'Cultivos autorizados', D) +
     '<p id="dosNada" class="nota oculto">Ningún cultivo autorizado con ese nombre.</p>';
   $('dlgDosis').querySelector('.dialogo-caja').scrollTop = 0;
+}
+// caja de avisos: roja si no se puede usar, ámbar si hay que mirarlo
+function cajaAvisos(A) {
+  const li = L => L.map(z => '<div>· ' + esc(z.t) + '</div>').join(''), N = A.filter(z => z.no), M = A.filter(z => !z.no);
+  return (N.length ? `<div class="dz-no" role="alert"><b>⛔ NO LO ECHES ASÍ</b>${li(N)}<div><b>Llama a la oficina antes de llenar la cuba.</b></div></div>` : '') + (M.length ? `<div class="dz-mi"><b>⚠ Compruébalo antes</b>${li(M)}</div>` : '');
 }
 function pasoPlagas() {
   const X = dosisX; $('dosTitulo').textContent = X.p.producto + ' en ' + X.c;
