@@ -35,6 +35,7 @@
     async leer(clave) { const db = await abrir(); return req(db.transaction('kv').objectStore('kv').get(clave)); },
     guardar(clave, valor) { return tx('kv', 'readwrite', s => { s.put(valor, clave); }); },
     borrar(clave) { return tx('kv', 'readwrite', s => { s.delete(clave); }); },
+    async claves() { const db = await abrir(); return req(db.transaction('kv').objectStore('kv').getAllKeys()); },
     async partes() {
       const db = await abrir();
       const lista = await req(db.transaction('partes').objectStore('partes').getAll());

@@ -107,6 +107,7 @@ async function iniciar() {
       if (sesion) toast('✔ Listas de la oficina cargadas');
     } catch (e) { setTimeout(() => toast(e.message, 5000), 300); }
   }
+  if (sesion && sesion.codigo) await recordarUsuario();
   if (!sesion || !cat) return irLogin();
   if (!sesion.demo && !sesion.codigo && await Sync.urlBuzon()) {
     irLogin();
@@ -121,14 +122,108 @@ function irLogin() {
   mostrar('vLogin', 'Gestión Agrícola');
   pintarLogin();
 }
+// ---------- quién ha entrado en este móvil: vuelve a entrar pulsando su nombre, sin código ----------
+const usuarios = async () => (await BD.leer('usuarios')) || [];
+async function recordarUsuario() {
+  const U = (await usuarios()).filter(u => u.codigo !== sesion.codigo && normal(u.nombre) !== normal(sesion.nombre));
+  U.unshift({ nombre: sesion.nombre, clave: sesion.clave || '', codigo: sesion.codigo });
+  await BD.guardar('usuarios', U);
+}
+async function olvidarUsuario(codigo) { await BD.guardar('usuarios', (await usuarios()).filter(u => u.codigo !== codigo)); }
+// Al cerrar sesión, lo de cada trabajador (partes incluidos) se aparta con su nombre y vuelve cuando entra otra vez
+const COSAS_SUYAS = ['finalizaciones', 'ultimosValores', 'ultimoArchivo', 'ultimoEnvio', 'cuaderno'];
+const claveBolsa = codigo => 'bolsa:' + codigo;
+async function apartarLoSuyo() {
+  const b = { nombre: sesion.nombre, partes: await BD.partes(), kv: {} };
+  for (const k of COSAS_SUYAS) { const v = await BD.leer(k); if (v !== undefined) b.kv[k] = v; }
+  await BD.guardar(claveBolsa(sesion.codigo), b);     // primero se guarda; solo después se quita de su sitio
+  for (const p of b.partes) await BD.borrarParte(p.id);
+  for (const k of COSAS_SUYAS) await BD.borrar(k);
+}
+async function devolverLoSuyo(codigo) {
+  const b = await BD.leer(claveBolsa(codigo)); if (!b) return;
+  for (const p of b.partes || []) if (!await BD.parte(p.id)) await BD.guardarParte(p);
+  for (const k in b.kv || {}) if (await BD.leer(k) === undefined) await BD.guardar(k, b.kv[k]);
+  await BD.borrar(claveBolsa(codigo));
+}
+// si la oficina le cambió el código, lo apartado se busca por su nombre
+async function devolverPorNombre(nombre) {
+  for (const k of await BD.claves()) if (String(k).startsWith('bolsa:')) {
+    const b = await BD.leer(k); if (b && normal(b.nombre) === normal(nombre)) await devolverLoSuyo(String(k).slice(6));
+  }
+}
+const sinEnviar = L => (L || []).filter(p => p.estado !== 'enviado').length;
+let otroNombre = false;
+async function pintarUsuarios() {
+  const U = await usuarios(), hay = U.length > 0, filas = [];
+  for (const u of U) {
+    const b = await BD.leer(claveBolsa(u.codigo)), n = sinEnviar(b && b.partes);
+    filas.push(`<li data-cod="${esc(u.codigo)}"><button type="button" class="principal" data-entra>👤 ${esc(u.nombre)}${n ? `<small>${n} parte${n === 1 ? '' : 's'} sin enviar</small>` : ''}</button>
+      <button type="button" class="quitar" data-olvida aria-label="Quitar a ${esc(u.nombre)} de este móvil">✕</button></li>`);
+  }
+  $('listaUsuarios').innerHTML = filas.join('');
+  $('buzGuardados').classList.toggle('oculto', !hay);
+  $('btnOtroNombre').classList.toggle('oculto', otroNombre);
+  $('pasoBuzon').classList.toggle('oculto', hay && !otroNombre);
+  return hay;
+}
+$('btnOtroNombre').addEventListener('click', () => { otroNombre = true; $('buzNombre').value = ''; pintarUsuarios(); $('buzNombre').focus(); });
+$('listaUsuarios').addEventListener('click', async e => {
+  const li = e.target.closest('li[data-cod]'), b = e.target.closest('button'); if (!li || !b) return;
+  const u = (await usuarios()).find(x => x.codigo === li.dataset.cod); if (!u) return pintarUsuarios();
+  if (b.hasAttribute('data-olvida')) {
+    const n = sinEnviar(((await BD.leer(claveBolsa(u.codigo))) || {}).partes);
+    if (!confirm((n ? `${u.nombre} tiene ${n} parte(s) SIN ENVIAR y se perderán.\n\n` : '') + `¿Quitar a ${u.nombre} de este móvil? Para volver a entrar hará falta el código de la oficina.`)) return;
+    await olvidarUsuario(u.codigo); await BD.borrar(claveBolsa(u.codigo));
+    if (!(await usuarios()).length && !sinEnviar(await BD.partes())) { await BD.vaciarTodo(); sesion = null; cat = null; }   // era el último: no queda nada de la oficina en el móvil
+    otroNombre = false; mostrarErrorLogin(''); return pintarLogin();
+  }
+  mostrarErrorLogin(''); $('listaUsuarios').querySelectorAll('button').forEach(x => { x.disabled = true; });
+  try { await entrarGuardado(u); }
+  catch (er) { mostrarErrorLogin(er.message); }
+  finally { $('listaUsuarios').querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+});
+async function entrarGuardado(u) {
+  const c = await BD.leer('catalogos'), hayListas = c && !c.demo;
+  let r = null;
+  if (navigator.onLine) {
+    try { r = await Sync.entrarBuzon(u.nombre, u.codigo); }
+    catch (er) {
+      if (er.codigo === 'anulado') {          // la oficina le ha cambiado el nombre o el código, o le ha dado de baja
+        await olvidarUsuario(u.codigo); otroNombre = true; await pintarUsuarios(); $('buzNombre').value = u.nombre;
+        throw new Error('La oficina ha cambiado tu nombre o tu código, o ha dado de baja este móvil. Pide a la oficina el código nuevo. Tus partes no se borran.');
+      }
+      if (!hayListas) throw new Error(er.codigo ? er.message : 'No se puede conectar con el buzón. Mira que haya cobertura y vuelve a probar.');
+    }
+  } else if (!hayListas) throw new Error('Hace falta cobertura (o wifi) para bajar las listas de la oficina.');
+  if (r) { sesion = r.sesion; cat = r.cat; }
+  else {                                        // sin cobertura: con las listas que ya tiene el móvil
+    sesion = { archivo: true, buzon: true, nombre: u.nombre, clave: u.clave || '', codigo: u.codigo, email: '' }; cat = c;
+    await BD.guardar('sesion', sesion);
+  }
+  await dentro(u.codigo);
+  if (!r) toast('📶 Sin cobertura: entras con las listas del ' + fechaHora(cat.fecha), 4000);
+}
+async function dentro(codigoAntes) {
+  await devolverLoSuyo(codigoAntes || sesion.codigo); await recordarUsuario();
+  otroNombre = false; $('buzNombre').value = '';
+  irInicio(); toast('Hola, ' + sesion.nombre); sincronizar(true);
+}
+
 async function pintarLogin() {
+  const hayUsuarios = await pintarUsuarios();
   const c = await BD.leer('catalogos');
+  $('nombresOficina').innerHTML = c && !c.demo ? [...new Set((c.moviles || []).map(m => m.nombre).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('') : '';
   if (sesion && sesion.nombre && !sesion.demo && !$('buzNombre').value) $('buzNombre').value = sesion.nombre;
   const personas = (c && c.personal) || [];
   $('listasCargadas').classList.toggle('oculto', !c || !!c.demo);
   if (c && !c.demo) $('listasCargadas').textContent = '✔ Listas de la oficina del ' + fechaHora(c.fecha) +
     ` (${(c.empresas || []).length} empresas, ${(c.parcelas || []).length} parcelas).`;
-  $('pasoQuien').classList.toggle('oculto', !c || c.demo || !personas.length);
+  $('pasoQuien').classList.toggle('oculto', !c || c.demo || !personas.length || hayUsuarios);
+  $('pasoArchivo').classList.toggle('oculto', hayUsuarios);
+  // la demostración borra lo guardado al salir: solo se ofrece en un móvil sin nada de nadie
+  const algo = hayUsuarios || (await BD.partes()).length > 0 || (await BD.claves()).some(k => String(k).startsWith('bolsa:'));
+  $('btnDemo').parentElement.classList.toggle('oculto', algo);
   $('loginPersona').innerHTML = personas.map((x, i) => `<option value="${i}">${esc(x.nombre)}</option>`).join('');
   if (c && !c.demo && !personas.length) mostrarErrorLogin('El archivo no trae trabajadores. En la oficina, dad de alta al trabajador en Personal (Activo) y volved a enviar las listas.');
 }
@@ -192,9 +287,8 @@ $('btnEntrarBuzon').addEventListener('click', async () => {
   try {
     const r = await Sync.entrarBuzon(nombre, codigo);
     sesion = r.sesion; cat = r.cat; $('buzCodigo').value = '';
-    irInicio();
-    toast('Hola, ' + sesion.nombre);
-    sincronizar(true);
+    await devolverPorNombre(sesion.nombre);
+    await dentro();
   } catch (e) {
     mostrarErrorLogin(e.message === 'Failed to fetch' ? 'No se puede conectar con el buzón. Mira que haya cobertura y vuelve a probar.' : e.message);
   } finally { b.disabled = false; b.textContent = 'Entrar'; }
@@ -1312,7 +1406,9 @@ async function sincronizar(silencioso) {
 // La oficina ha dado de baja este móvil: ya no se puede mandar nada (lo guardado no se borra)
 async function movilAnulado() {
   if (!sesion) return;
+  if (sesion.codigo) await olvidarUsuario(sesion.codigo);
   delete sesion.codigo; await BD.guardar('sesion', sesion);
+  otroNombre = true;
   irLogin();
   mostrarErrorLogin('⛔ Este móvil ya no puede mandar partes a la oficina. Si es un error, pide a la oficina un código nuevo.');
 }
@@ -1446,6 +1542,14 @@ $('btnActCatalogos').addEventListener('click', () => {
 $('btnEnviarYa').addEventListener('click', () => { cerrarDlg('dlgMenu'); abrirEnvio(false); });
 $('btnSalir').addEventListener('click', async () => {
   const pend = (await BD.partes()).filter(p => p.estado !== 'enviado').length;  // en curso + pendientes
+  if (sesion && sesion.codigo) {
+    if (!confirm((pend ? `Tienes ${pend} parte(s) sin enviar. No se pierden: estarán aquí cuando vuelvas a entrar en este móvil.\n\n` : '') +
+      '¿Cerrar sesión? Para volver a entrar solo tendrás que pulsar tu nombre.')) return;
+    for (let i = 0; sincronizando && i < 60; i++) await new Promise(ok => setTimeout(ok, 250));   // si se está mandando algo, se espera
+    pararGps(); pararReloj(); pararVigilancia();
+    await recordarUsuario(); await apartarLoSuyo(); await BD.borrar('sesion');
+    sesion = null; cat = null; otroNombre = false; cerrarDlg('dlgMenu'); mostrarErrorLogin(''); return irLogin();
+  }
   if (pend && !confirm(`Tienes ${pend} parte(s) sin enviar. Si cierras sesión SE PERDERÁN. ¿Cerrar sesión igualmente?`)) return;
   if (!pend && !confirm('¿Cerrar sesión?')) return;
   await BD.vaciarTodo();

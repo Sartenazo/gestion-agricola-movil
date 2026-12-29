@@ -31,9 +31,15 @@
 <main id="vLogin" class="vista oculto">
   <div class="tarjeta">
     <h2>Empezar</h2>
+    <div id="buzGuardados" class="oculto">
+      <p class="nota">Pulsa tu nombre para entrar. No hace falta el código.</p>
+      <ul id="listaUsuarios" class="lista usuarios"></ul>
+      <button type="button" class="secundario" id="btnOtroNombre">Entrar con otro nombre</button>
+    </div>
+    <datalist id="nombresOficina"></datalist>
     <div id="pasoBuzon">
-      <p class="nota">Escribe tu nombre y el <b>código</b> que te ha dado la oficina.</p>
-      <label>Nombre<input id="buzNombre" autocomplete="name" autocapitalize="characters" placeholder="Como te tiene la oficina"></label>
+      <p class="nota">Escribe tu nombre y el <b>código</b> que te ha dado la oficina. Solo hace falta <b>la primera vez</b>: se quedan guardados en este móvil.</p>
+      <label>Nombre<input list="nombresOficina" id="buzNombre" autocomplete="name" autocapitalize="characters" placeholder="Como te tiene la oficina"></label>
       <label>Código<input id="buzCodigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="6 letras/números" class="codigo"></label>
       <button type="button" class="principal" id="btnEntrarBuzon">Entrar</button>
     </div>

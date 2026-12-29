@@ -343,3 +343,8 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 .dz-no, .dz-mi { flex: 1 1 100%; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 15px; line-height: 1.35; }
 .dz-no { border: 2px solid #b3263e; background: #fdecef; color: #8c1a2f; }
 .dz-mi { border: 1px solid #d9a441; background: #fff7e6; color: #6b4700; }
+
+.usuarios li { padding: 0; border: 0; background: transparent; gap: 8px; align-items: stretch; }
+.usuarios li .principal { flex: 1; min-width: 0; margin: 0; flex-direction: column; gap: 2px; font-size: 17px; }
+.usuarios li .principal small { display: block; font-weight: 500; opacity: .9; }
+.usuarios li .quitar { flex: 0 0 52px; margin: 0; background: #fff; color: var(--rojo); border: 1.5px solid var(--rojo); }
