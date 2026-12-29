@@ -20,6 +20,7 @@
       productos: ord(d.cat_productos, 'nombre'),
       tareas: ord(d.cat_tareas, 'nombre'),
       maquinas: ord(d.cat_maquinas, 'nombre'),
+      usomaq: d.cat_usomaq || null,   // máquinas y tipos de trabajo de cada pantalla, ya preparados por la base
       trabajos: ord(d.cat_trabajos, 'nombre'),   // tipos de trabajo de Trabajos con máquinas
       maqtipos: ord(d.cat_maqtipos, 'nombre'),   // máquinas de Trabajos con máquinas y Trabajos a terceros
       tipotrabajo: ord(d.cat_tipotrabajo, 'nombre'),

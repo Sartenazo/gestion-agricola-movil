@@ -539,6 +539,9 @@ $('selLista').addEventListener('click', e => {
     if (tipoDe(parte).maquina) {   // como en la base: la máquina rellena el tipo de trabajo
       const tt = tareaSegunMaquina(x.nombre, 'faenas');
       if (tt) { parte.faena = tt; pintarSelector('pFaena', tt); }
+    } else if (tipoDe(parte).terceros) {
+      const tt = tareaSegunMaquina(x.nombre, 'tipotrabajo');
+      if (tt) { parte.faena = tt; pintarSelector('pTipoTrabajo', tt); }
     }
   }
   cerrarDlg('dlgSelector');
@@ -554,7 +557,8 @@ const REGLAS_MAQUINA = [
   ['cosechadora', ['cosechar']], ['vendimiadora', ['vendimiar']], ['paraguas almendr', ['recoleccion almendros']], ['paraguas aceitun', ['recoleccion aceituna']]
 ];
 function tareaSegunMaquina(maquina, lista) {
-  const m = normal(maquina || '');
+  const m = normal(maquina || ''), uso = usoMaq();
+  if (uso) { const z = uso.maquinas.find(x => x.nombre === maquina); return z ? z.tarea || '' : ''; }
   const regla = REGLAS_MAQUINA.find(r => m.includes(r[0]));
   if (!regla) return '';
   const x = listaCat(lista).find(i => regla[1].includes(normal(String(i.nombre || '')).trim()));
@@ -567,6 +571,7 @@ const TAREAS_TRAT = ['atomizar', 'pulverizar', 'nebulizar', 'expolvorear', 'espo
 const TRABAJOS_MAQ = ['abonado', 'atomizar', 'cosechar', 'gradar', 'labrar cultivador', 'pulverizar', 'recoleccion almendros', 'sembrado', 'vendimiar'];
 function listaFiltrada(lista) {
   const l = listaCat(lista);
+  if (usoMaq()) return l;
   if (parte && tipoDe(parte).maquina && lista === 'faenas') {
     // los mismos que en la base: sin los de abonar, labrar ni tratar
     if (cat && cat.trabajos && cat.trabajos.length) return l.filter(x => !/\babon|\blabra|\bgrad(a|as|ear|eo)\b|cultivador|\barad|\barar\b|\bchisel|subsol|atomiz|pulveri|sulfat|nebuli|e[sx]polvor|fumig/.test(normal(x.nombre)));
@@ -586,7 +591,12 @@ function listaFiltrada(lista) {
 }
 // listas del selector (equipos = tabla Maquinaria)
 // Máquina (clases) y Equipo salen de la tabla Maquinaria (FrmMaquinariaTratamientos)
+// Máquinas y tipos de trabajo de este tipo de parte, tal como salen en la base (null: listas antiguas, sin esta información)
+function usoMaq() { const U = cat && cat.usomaq, t = parte && tipoDe(parte); return U && t ? (t.tratamiento ? U.tratamientos : t.terceros ? U.terceros : t.maquina ? U.maquinas : null) || null : null; }
 function listaCat(lista) {
+  const uso = usoMaq();
+  if (uso && (lista === 'equipos' || lista === 'clases')) return uso.maquinas.map((x, i) => ({ id: 'm' + i, nombre: x.nombre }));
+  if (uso && (lista === 'tareas' || lista === 'faenas' || lista === 'tipotrabajo')) return uso.trabajos.map((x, i) => ({ id: 't' + i, nombre: x }));
   if (lista === 'clases' && cat && cat.maqtipos && cat.maqtipos.length) return cat.maqtipos;   // la misma lista que en la base
   if (lista === 'faenas' && parte && tipoDe(parte).maquina && cat && cat.trabajos && cat.trabajos.length) return cat.trabajos;
   return ((cat || {})[{ equipos: 'maquinas', clases: 'maquinas', fichas: 'productos' }[lista] || lista]) || [];
