@@ -441,6 +441,7 @@ function abrirParte(p) {
   $('bloqueCereal').classList.toggle('oculto', !t.cereal);
   $('bloqueTrat').classList.toggle('oculto', !t.tratamiento);
   $('bloqueTerceros').classList.toggle('oculto', !t.terceros);
+  $('tarjetaTrabajo').classList.toggle('oculto', !t.maquina && !t.cereal && !t.tratamiento && !t.terceros);
   $('tarjetaProductos').classList.toggle('oculto', !t.tratamiento);
   $('bloqueKilos').classList.toggle('oculto', !!t.tratamiento || !!t.terceros);
   if (!parte.productos) parte.productos = [];

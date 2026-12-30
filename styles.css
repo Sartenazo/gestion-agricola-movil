@@ -348,3 +348,28 @@ details.tarjeta > summary { cursor: pointer; font-weight: 600; color: var(--verd
 .usuarios li .principal { flex: 1; min-width: 0; margin: 0; flex-direction: column; gap: 2px; font-size: 17px; }
 .usuarios li .principal small { display: block; font-weight: 500; opacity: .9; }
 .usuarios li .quitar { flex: 0 0 52px; margin: 0; background: #fff; color: var(--rojo); border: 1.5px solid var(--rojo); }
+
+/* ===== Apartados con color: los mismos colores que en el programa del ordenador =====
+   reg registro · emp empresa · par parcela · bus buscar y mapa · tra trabajo · pro productos · din transporte y dinero · maq máquina · obs observaciones */
+.s-reg { --c: #5b6b8a; --cf: #ebedf1; --cb: #c7cdd7; --ct: #4d5a72; }
+.s-emp { --c: #2f74b5; --cf: #e6eef6; --cb: #b8d0e6; --ct: #2a6195; }
+.s-par { --c: #4a8f3c; --cf: #e9f2e8; --cb: #c1d9bd; --ct: #3f7634; }
+.s-bus { --c: #b39200; --cf: #f6f2e0; --cb: #e5daa8; --ct: #937904; }
+.s-tra { --c: #d07a1c; --cf: #f9efe4; --cb: #efd2b2; --ct: #aa661a; }
+.s-pro { --c: #7d53ad; --cf: #efeaf5; --cb: #d3c5e3; --ct: #68468e; }
+.s-din { --c: #b8446a; --cf: #f6e9ed; --cb: #e7bfcc; --ct: #973a59; }
+.s-per { --c: #12868c; --cf: #e3f0f1; --cb: #aed6d8; --ct: #126f74; }
+.s-maq { --c: #8a5f47; --cf: #f1ece9; --cb: #d7c9c0; --ct: #72503d; }
+.s-obs { --c: #7a7f7c; --cf: #eff0ef; --cb: #d2d3d2; --ct: #666a67; }
+.sec { background: var(--cf); border: 1px solid var(--cb); border-left: 6px solid var(--c); }
+.sec h3, .sec .dialogo-cabecera strong { color: var(--ct); }
+.sec.tarjeta { padding: 12px 12px 14px; }
+.sec h3 + label, .sec h3 + div > label:first-child { margin-top: 2px; }
+.sec label, .sec .nota { color: #5d5257; }
+.sec .selector, .sec input, .sec select, .sec textarea { border-color: var(--cb); }
+.sec .ir-parcela { margin: 0 0 12px; padding: 0; border: 0; }
+.dialogo-caja.sec { background: var(--cf); border-width: 6px 0 0; border-color: var(--c); }
+.sec .parcelas li { background: #fff; }
+.sec .parcelas li.marcada { background: var(--verde-claro); }
+.sec .parcelas li.trabajando { background: #eef5ff; }
+.cq .cq-sec { border-radius: 9px; padding: 6px 10px; margin-top: 6px; }

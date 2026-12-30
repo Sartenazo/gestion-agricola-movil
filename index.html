@@ -103,10 +103,17 @@
 <main id="vParte" class="vista oculto">
   <div id="avisoCurso" class="aviso curso oculto"></div>
   <form id="formParte" novalidate>
-    <div class="tarjeta">
+    <div class="tarjeta sec s-reg">
+      <h3>Registro</h3>
       <label>Fecha<input id="pFecha" type="date" required></label>
+    </div>
+    <div class="tarjeta sec s-emp">
+      <h3>Datos de la empresa</h3>
       <label>Empresa / cliente *</label>
       <button type="button" class="selector" id="pEmpresa" data-lista="empresas">Elegir empresa…</button>
+    </div>
+    <div class="tarjeta sec s-tra" id="tarjetaTrabajo">
+      <h3>Trabajo</h3>
       <div id="bloqueMaquina">
         <label>Máquina</label>
         <button type="button" class="selector" id="pClase" data-lista="clases">Elegir máquina…</button>
@@ -143,15 +150,15 @@
           <button type="button" class="secundario" data-riego="Cereal riego">Riego</button>
         </div>
       </div>
-      <div class="ir-parcela">
-        <button type="button" class="secundario" id="btnIrParcela">🧭 Ir a la parcela</button>
-      </div>
     </div>
 
-    <div class="tarjeta">
+    <div class="tarjeta sec s-par">
       <div class="cabecera-seccion">
         <h3 id="tituloParcelas">Parcelas</h3>
         <span id="resumenParcelas" class="nota"></span>
+      </div>
+      <div class="ir-parcela">
+        <button type="button" class="secundario" id="btnIrParcela">🧭 Ir a la parcela</button>
       </div>
       <div id="parcelaActiva" class="activa oculto">
         <div><b id="activaNombre"></b><br><span id="activaTiempo"></span><span id="activaBusca" class="busca oculto"></span></div>
@@ -163,24 +170,25 @@
       <p id="ayudaParcelas" class="nota">Al llegar a cada parcela, pulsa el botón, búscala y elígela: se guarda su ubicación GPS y la hora de entrada. Al elegir otra, la anterior se cierra sola. Si no está en la lista, elige <b>"No está en la lista"</b>: empieza en el momento y se busca con el GPS dónde estás.</p>
     </div>
 
-    <div class="tarjeta oculto" id="tarjetaProductos">
+    <div class="tarjeta sec s-pro oculto" id="tarjetaProductos">
       <div class="cabecera-seccion"><h3>Productos</h3></div>
       <ul id="listaProductos" class="lista productos"></ul>
       <button type="button" class="secundario" id="btnAddProducto">＋ Añadir producto</button>
       <p class="nota">Al elegir un producto te pregunta el cultivo y la plaga y pone la <b>dosis por hectárea</b>; puedes cambiarla o volver a elegirla con <b>🎯 Dosis</b>. Con <b>🧮 Cuba</b> sabes el agua y el producto para las hectáreas y lo que va en cada cuba. Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
     </div>
 
-    <div class="tarjeta">
-      <div id="bloqueKilos">
+    <div class="tarjeta sec s-din" id="bloqueKilos">
+      <h3>Transporte</h3>
       <div class="kilos" id="kilosAuto"><span id="kilosTxt">Kilos transportados</span><b id="kilosSuma">0 kg</b></div>
       <p class="nota" id="kilosNota">Se suman solos: es el total de las parcelas apuntadas en <b>Kilos</b>.</p>
       <label id="kilosManual" class="oculto"><span id="kilosManualTxt">Kilos transportados</span><input id="pKilos" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
       </div>
-      <label for="pObs">Observaciones</label>
-      <div class="con-micro"><textarea id="pObs" rows="3" maxlength="200" placeholder="Escribe o pulsa el micrófono y habla"></textarea><button type="button" class="micro" data-micro="pObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+    <div class="tarjeta sec s-obs">
+      <h3 id="tObs">Observaciones</h3>
+      <div class="con-micro"><textarea id="pObs" aria-labelledby="tObs" rows="3" maxlength="200" placeholder="Escribe o pulsa el micrófono y habla"></textarea><button type="button" class="micro" data-micro="pObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
     </div>
 
-    <div class="tarjeta gps">
+    <div class="tarjeta gps sec s-bus">
       <h3>Ubicación del parte</h3>
       <p id="gpsEstado" class="nota">Sin ubicación</p>
       <div class="fila dos">
@@ -202,7 +210,8 @@
 <!-- ===== MIS HORAS ===== -->
 <main id="vHoras" class="vista oculto">
   <div id="avisoHoras" class="aviso curso oculto"></div>
-  <div class="tarjeta">
+  <div class="tarjeta sec s-tra">
+    <h3>Jornada</h3>
     <label>Fecha<input id="hFecha" type="date"></label>
     <div class="fila dos">
       <label>Entrada<input id="hEntrada" type="time"></label>
@@ -210,12 +219,12 @@
     </div>
     <label>Horas trabajadas<input id="hHoras" type="time"></label>
     <p class="nota">La entrada y la salida son opcionales: si las pones, las horas se calculan solas. También puedes elegir las horas a mano (por ejemplo, 08 : 00).</p>
-  </div>
-  <div class="tarjeta">
     <label class="check"><input type="checkbox" id="hVacaciones"> Vacaciones</label>
     <label class="check"><input type="checkbox" id="hBaja"> Baja médica</label>
-    <label for="hObs">Observaciones</label>
-    <div class="con-micro"><textarea id="hObs" rows="2" maxlength="200"></textarea><button type="button" class="micro" data-micro="hObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+  </div>
+  <div class="tarjeta sec s-obs">
+    <h3 id="tObsH">Observaciones</h3>
+    <div class="con-micro"><textarea id="hObs" aria-labelledby="tObsH" rows="2" maxlength="200"></textarea><button type="button" class="micro" data-micro="hObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
   </div>
   <p id="horasError" class="error oculto"></p>
   <div class="pie-fijo">
@@ -228,20 +237,26 @@
 
 <!-- ===== REPARACIONES PENDIENTES ===== -->
 <main id="vRep" class="vista oculto">
-  <div class="tarjeta">
-    <p class="nota">Si ves una avería, apúntala aquí: llega a la oficina (Reparaciones Pendientes) para que sepan lo que hay que reparar.</p>
-    <label>Fecha orden reparación<input id="rFecha" type="date"></label>
+  <p class="nota">Si ves una avería, apúntala aquí: llega a la oficina (Reparaciones Pendientes) para que sepan lo que hay que reparar.</p>
+  <div class="tarjeta sec s-maq">
+    <h3>Datos de la máquina</h3>
     <label>Máquina *</label>
     <button type="button" class="selector" id="rEquipo" data-lista="inventario">Elegir máquina…</button>
     <label>Denominación<input id="rDenom" maxlength="50" readonly placeholder="Se rellena al elegir la máquina"></label>
+  </div>
+  <div class="tarjeta sec s-tra">
+    <h3>Reparación</h3>
+    <label>Fecha orden reparación<input id="rFecha" type="date"></label>
     <label for="rRep">Reparación *</label>
     <div class="con-micro">
       <textarea id="rRep" rows="3" maxlength="255" placeholder="¿Qué le pasa? Escribe o pulsa el micrófono y habla"></textarea>
       <button type="button" class="micro" id="rMicro" data-micro="rRep" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button>
     </div>
-    <label for="rObs">Observaciones</label>
-    <div class="con-micro"><textarea id="rObs" rows="2" maxlength="255"></textarea><button type="button" class="micro" data-micro="rObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
     <label class="check-fin"><input type="checkbox" id="rFin"> Ya está reparada (Finalizado)</label>
+  </div>
+  <div class="tarjeta sec s-obs">
+    <h3 id="tObsR">Observaciones</h3>
+    <div class="con-micro"><textarea id="rObs" aria-labelledby="tObsR" rows="2" maxlength="255"></textarea><button type="button" class="micro" data-micro="rObs" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
   </div>
   <button type="button" class="secundario" id="rInforme">📋 Informe de reparaciones pendientes</button>
   <p id="repError" class="error oculto"></p>
@@ -254,7 +269,7 @@
 
 <!-- ===== SELECTOR (lista con buscador) ===== -->
 <div id="dlgIrPP" class="dialogo oculto" role="dialog" aria-modal="true">
-  <form class="dialogo-caja" id="formIrPP" novalidate>
+  <form class="dialogo-caja sec s-bus" id="formIrPP" novalidate>
     <div class="dialogo-cabecera">
       <strong>🧭 Ir a una parcela</strong>
       <button type="button" class="icono" id="irPPCerrar" aria-label="Cerrar">✕</button>
@@ -345,7 +360,7 @@
 
 <!-- ===== PARCELA MANUAL ===== -->
 <div id="dlgParcela" class="dialogo oculto" role="dialog" aria-modal="true">
-  <form class="dialogo-caja" id="formOtraParcela">
+  <form class="dialogo-caja sec s-par" id="formOtraParcela">
     <div class="dialogo-cabecera"><strong>Parcela que no está en la lista</strong>
       <button type="button" class="icono" data-cerrar="dlgParcela" aria-label="Cerrar">✕</button></div>
     <div class="fila dos">
@@ -361,7 +376,7 @@
 
 <!-- ===== TERMINAR EN UNA PARCELA ===== -->
 <div id="dlgTerminar" class="dialogo oculto" role="dialog" aria-modal="true">
-  <form class="dialogo-caja" id="formTerminar">
+  <form class="dialogo-caja sec s-par" id="formTerminar">
     <div class="dialogo-cabecera"><strong id="terTitulo">Terminar en la parcela</strong>
       <button type="button" class="icono" id="terCerrar" aria-label="Cerrar">✕</button></div>
     <p id="terTexto" class="nota"></p>

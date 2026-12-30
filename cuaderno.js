@@ -14,11 +14,12 @@
       return '<li><b>' + esc(l.producto) + '</b>' + (l.dosis ? ' · dosis ' + esc(l.dosis) : '') + (l.litros ? ' · ' + esc(l.litros) + ' l' : '') + '</li>';
     }).join('');
     var sitio = [e.paraje, e.parcela ? 'parcela ' + e.parcela : '', e.poligono ? 'pol. ' + e.poligono : ''].filter(Boolean).join(' · ');
+    function sec(k, h) { return h ? '<div class="cq-sec sec s-' + k + '">' + h + '</div>' : ''; }
     return '<div class="tarjeta cq"><div class="cq-cab"><b>' + esc(fd(e.fecha)) + '</b><span>' + esc(e.tarea || '') + '</span></div>' +
-      (sitio ? '<div class="cq-sitio">' + esc(sitio) + '</div>' : '') +
-      campo('Cultivo', e.cultivo) + campo('Superficie', e.ha ? e.ha + ' ha' : '') + campo('Empresa', e.empresa) +
-      campo('Equipo', e.equipo) + campo('Aplicador', e.aplicador) +
-      (lines ? '<ul class="cq-prod">' + lines + '</ul>' : '') + campo('Observaciones', e.observaciones) + '</div>';
+      sec('emp', campo('Empresa', e.empresa)) +
+      sec('par', (sitio ? '<div class="cq-sitio">' + esc(sitio) + '</div>' : '') + campo('Cultivo', e.cultivo) + campo('Superficie', e.ha ? e.ha + ' ha' : '')) +
+      sec('tra', campo('Equipo', e.equipo) + campo('Aplicador', e.aplicador)) +
+      sec('pro', lines ? '<ul class="cq-prod">' + lines + '</ul>' : '') + sec('obs', campo('Observaciones', e.observaciones)) + '</div>';
   }
   function lista() {
     var es = (datos && datos.entradas) || [], t = q.trim().toLowerCase();
