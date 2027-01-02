@@ -11,7 +11,8 @@
   function campo(t, v) { return (v === undefined || v === null || String(v) === '' || v === 0) ? '' : '<div class="cq-f"><span>' + esc(t) + '</span><b>' + esc(v) + '</b></div>'; }
   function tarjeta(e) {
     var lines = (e.lines || []).map(function (l) {
-      return '<li><b>' + esc(l.producto) + '</b>' + (l.dosis ? ' · dosis ' + esc(l.dosis) : '') + (l.litros ? ' · ' + esc(l.litros) + ' l' : '') + '</li>';
+      var agua = /^agua de riego/i.test(l.producto || '');
+      return '<li><b>' + esc(agua ? 'Agua de riego' : l.producto) + '</b>' + (l.dosis ? (agua ? ' · ' + esc(l.dosis) + ' m³/ha' : ' · dosis ' + esc(l.dosis)) : '') + (l.litros ? ' · ' + esc(l.litros) + (agua ? ' m³' : ' l/kg') : '') + '</li>';
     }).join('');
     var sitio = [e.paraje, e.parcela ? 'parcela ' + e.parcela : '', e.poligono ? 'pol. ' + e.poligono : ''].filter(Boolean).join(' · ');
     function sec(k, h) { return h ? '<div class="cq-sec sec s-' + k + '">' + h + '</div>' : ''; }
