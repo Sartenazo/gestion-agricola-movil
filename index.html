@@ -113,7 +113,7 @@
       <button type="button" class="selector" id="pEmpresa" data-lista="empresas">Elegir empresa…</button>
     </div>
     <div class="tarjeta sec s-tra" id="tarjetaTrabajo">
-      <h3>Trabajo</h3>
+      <h3 id="tTrabajo">Trabajo</h3>
       <div id="bloqueMaquina">
         <label>Máquina</label>
         <button type="button" class="selector" id="pClase" data-lista="clases">Elegir máquina…</button>
@@ -130,6 +130,22 @@
         <p id="fenoVarios" class="nota oculto">Este parte tiene parcelas de cultivos distintos: el estado no se puede tener en cuenta. Haz un parte para cada cultivo.</p>
         <label for="pProblema">Problema fitosanitario</label>
         <div class="con-micro"><input id="pProblema" maxlength="50" placeholder="Opcional (mildiu, oídio, malas hierbas…)"><button type="button" class="micro" data-micro="pProblema" aria-label="Dictar con la voz"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21.5"/></svg></button></div>
+      </div>
+      <div id="bloqueAbono" class="oculto">
+        <label>Maquinaria</label>
+        <button type="button" class="selector" id="pAbMaq" data-lista="abmaq">Elegir maquinaria…</button>
+        <label>Tipo de abonado *</label>
+        <button type="button" class="selector" id="pAbTipo" data-lista="abtipos">Elegir tipo de abonado…</button>
+        <label>Forma de aplicarlo</label>
+        <button type="button" class="selector" id="pAbForma" data-lista="abformas">Elegir forma de aplicarlo…</button>
+      </div>
+      <div id="bloqueRiego" class="oculto">
+        <label>Sistema de riego *</label>
+        <button type="button" class="selector" id="pSistema" data-lista="sisriego">Elegir sistema de riego…</button>
+        <label>Origen del agua</label>
+        <button type="button" class="selector" id="pOrigen" data-lista="origagua">Elegir origen del agua…</button>
+        <label>Caudal (m³ por hora)<input id="pCaudal" type="number" inputmode="decimal" step="any" min="0" placeholder="Si lo sabes"></label>
+        <p class="nota">Las horas se cuentan solas desde que eliges la parcela hasta que pulsas <b>Terminar aquí</b>, aunque acabe otro día. Si no son esas, escríbelas en la parcela. Con las horas y el caudal se calcula el agua; si sabes la del contador, escríbela tú.</p>
       </div>
       <div id="bloqueTerceros" class="oculto">
         <label>Máquina</label>
@@ -171,10 +187,11 @@
     </div>
 
     <div class="tarjeta sec s-pro oculto" id="tarjetaProductos">
-      <div class="cabecera-seccion"><h3>Productos</h3></div>
+      <div class="cabecera-seccion"><h3 id="tProductos">Productos</h3></div>
       <ul id="listaProductos" class="lista productos"></ul>
       <button type="button" class="secundario" id="btnAddProducto">＋ Añadir producto</button>
-      <p class="nota">Al elegir un producto te pregunta el cultivo y la plaga y pone la <b>dosis por hectárea</b>; puedes cambiarla o volver a elegirla con <b>🎯 Dosis</b>. Con <b>🧮 Cuba</b> sabes el agua y el producto para las hectáreas y lo que va en cada cuba. Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
+      <p class="nota oculto" id="notaAbono">Pon los kilos o litros <b>por hectárea</b>: el total para la superficie de las parcelas se calcula solo.</p>
+      <p class="nota" id="notaProd">Al elegir un producto te pregunta el cultivo y la plaga y pone la <b>dosis por hectárea</b>; puedes cambiarla o volver a elegirla con <b>🎯 Dosis</b>. Con <b>🧮 Cuba</b> sabes el agua y el producto para las hectáreas y lo que va en cada cuba. Se calcula solo: <b>Litros/Kg</b> para 1 ha y para la superficie de las parcelas del parte. Con <b>📄 Ficha</b> se abre la ficha oficial del producto (Registro de Fitosanitarios del Ministerio). Los productos valen para todas las parcelas de este parte; en la oficina se calcula la cantidad de cada parcela.</p>
     </div>
 
     <div class="tarjeta sec s-din" id="bloqueKilos">

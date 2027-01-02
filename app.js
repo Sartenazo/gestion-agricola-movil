@@ -20,9 +20,28 @@ const TIPOS = {
   vendimiadora: { nombre: 'Vendimiadora', corto: 'Vendimiadora', icono: '🍇', unidad: 'Hectareas', kilos: 'Kilos vendimiados' },
   cosechadora:  { nombre: 'Cosechadora', corto: 'Cosechadora', icono: '🌾', cereal: true, unidad: 'Hectareas', kilos: 'Kilos cosechados' },
   tratamiento:  { nombre: 'Tratamientos', corto: 'Tratamiento', icono: '🧪', tratamiento: true, unidad: 'Hectareas', kilos: '' },
+  abonado:      { nombre: 'Abonado', corto: 'Abonado', icono: '🌱', abonado: true, unidad: 'Hectareas', kilos: '' },
+  riego:        { nombre: 'Riegos', corto: 'Riego', icono: '💧', regar: true, unidad: 'Hectareas', kilos: '' },
   terceros:     { nombre: 'Trabajos a terceros', corto: 'Terceros', icono: '🤝', terceros: true, unidad: null, kilos: '' }
 };
 const PROXIMOS = [];
+// Abonado y Riegos: desplegable -> [dato del parte, botón, texto vacío, título, lista por si la oficina aún no ha mandado las nuevas]
+const SEL_AR = {
+  abmaq:    ['maquina', 'pAbMaq', 'Elegir maquinaria…', 'Maquinaria', null],
+  abtipos:  ['abtipo', 'pAbTipo', 'Elegir tipo de abonado…', 'Tipo de abonado', ['Abonado de cobertera', 'Abonado de fondo', 'Enmienda caliza u otra enmienda', 'Enmienda orgánica']],
+  abformas: ['abforma', 'pAbForma', 'Elegir forma de aplicarlo…', 'Forma de aplicarlo', ['En superficie', 'Enterrado', 'Fertirrigación', 'Foliar', 'Localizado']],
+  sisriego: ['sistema', 'pSistema', 'Elegir sistema de riego…', 'Sistema de riego', ['Aspersión', 'Goteo o localizado', 'Por gravedad']],
+  origagua: ['origen', 'pOrigen', 'Elegir origen del agua…', 'Origen del agua', ['Balsa', 'Comunidad de regantes', 'Otro', 'Pozo propio', 'Río o canal']]
+};
+function listaAR(lista) {
+  const L = ((cat && cat.abono) || {})[lista === 'abmaq' ? 'maquinas' : lista];
+  const v = L && L.length ? L : SEL_AR[lista][4] || ((cat && cat.maquinas) || []).map(x => x.nombre);
+  return v.map((n, i) => ({ id: 'a' + i, nombre: n }));
+}
+function listaAbonos() { const P = (cat && cat.productos) || [], f = P.filter(x => x.abono); return f.length ? f : P; }
+function pintarAR() { for (const k in SEL_AR) pintarSelector(SEL_AR[k][1], parte[SEL_AR[k][0]], SEL_AR[k][2]); }
+// agua gastada en una parcela: horas × caudal (si no se ha escrito a mano)
+function aguaLinea(l) { const q = +parte.caudal || 0, h = horasLinea(l); return q && h ? Math.round(h * q * 10) / 10 : 0; }
 const tipoDe = p => TIPOS[(p && p.tipo) || 'maquina'] || TIPOS.maquina;
 
 // ---------- reloj sencillo: dos desplegables (hora y minutos) en vez del reloj de agujas ----------
@@ -358,6 +377,7 @@ function filaParte(p) {
   const t = tipoDe(p);
   const det = t.maquina ? (p.faena || '') + (p.clase ? ' · ' + p.clase : '') : t.cereal ? (p.cereal || '')
     : t.terceros ? (p.faena || '') + (p.clase ? ' · ' + p.clase : '')
+    : t.abonado ? [p.abtipo, (p.productos || []).map(x => x.producto).join(', ')].filter(Boolean).join(' · ') : t.regar ? (p.sistema || '')
     : t.tratamiento ? (p.faena || '') + ((p.productos || []).length ? ' · ' + p.productos.length + ' producto' + (p.productos.length === 1 ? '' : 's') : '') : '';
   return `<li data-id="${esc(p.id)}"><div class="txt"><b>${t.icono} ${esc(fechaES(p.fecha))} · ${esc(p.empresa || 'Sin empresa')}</b>
     <span>${esc(t.corto)}${det ? ' · ' + esc(det) : ''} · ${n} parcela${n === 1 ? '' : 's'}${p.estado === 'en_curso' && ini ? ' · desde ' + ini : ''}</span></div>${chip}</li>`;
@@ -370,7 +390,7 @@ function filaParte(p) {
 
 function pintarTipos() {
   const btn = (k, i, n) => `<button type="button" class="tipo" data-tipo="${k}"><span>${i}</span>${n}</button>`;
-  $('tiposParte').innerHTML = ['tratamiento', 'terceros', 'maquina'].map(k => btn(k, TIPOS[k].icono, esc(TIPOS[k].nombre))).join('') +
+  $('tiposParte').innerHTML = ['tratamiento', 'abonado', 'riego', 'terceros', 'maquina'].map(k => btn(k, TIPOS[k].icono, esc(TIPOS[k].nombre))).join('') +
     btn('horas', '⏱', 'Mis horas') + btn('reparacion', '🔧', 'Reparaciones Pendientes') + btn('cuaderno', '📒', 'Cuaderno de campo') +
     PROXIMOS.map(([i, n]) => `<button type="button" class="tipo pronto" disabled><span>${i}</span>${esc(n)}<small>Próximamente</small></button>`).join('');
 }
@@ -384,7 +404,8 @@ async function nuevoParte(tipo) {
   const ult = (await BD.leer('ultimosValores')) || {};
   abrirParte({
     id: uuid(), tipo, estado: 'nuevo', fecha: hoy(), hora_inicio: '', hora_fin: '',
-    id_empresa: null, empresa: '', clase: t.maquina || t.terceros ? (ult.clase || '') : '', faena: '', maquina: t.tratamiento ? (ult.equipo || '') : '',
+    id_empresa: null, empresa: '', clase: t.maquina || t.terceros ? (ult.clase || '') : '', faena: '', maquina: t.tratamiento ? (ult.equipo || '') : t.abonado ? (ult.abmaq || '') : '',
+    ...(t.abonado ? { abtipo: '', abforma: '' } : t.regar ? { sistema: ult.sistema || '', origen: ult.origen || '', caudal: '' } : {}),
     cereal: t.cereal ? (ult.cereal || '') : '', riego: t.cereal ? (ult.riego || '') : '',
     productos: [], problema: '', fenologico: '',
     kilos: '', observaciones: '', gps: null, lineas: [], activa: null, creado_movil: null
@@ -421,8 +442,18 @@ function recalcular() {
   parte.kilos_parcelas = suma;      // Vendimiadora/Cosechadora: lo vendimiado/cosechado (suma de parcelas), solo para ver
   $('pKilos').placeholder = tipoDe(parte).maquina && sumaLin ? fmt(sumaLin) + ' (suma de las parcelas)' : '0';
   $('kilosSuma').textContent = fmt(parte.kilos_parcelas || 0) + ' kg';
-  if (tipoDe(parte).tratamiento && !document.activeElement.closest?.('#listaProductos')) pintarProductos();
+  if (tipoDe(parte).regar) pintarAgua();
+  if ((tipoDe(parte).tratamiento || tipoDe(parte).abonado) && !document.activeElement.closest?.('#listaProductos')) pintarProductos();
   pintarTcCant();
+}
+// el agua calculada se ve en gris dentro de la casilla; si se escribe otra, manda la escrita
+function pintarAgua() {
+  document.querySelectorAll('#listaParcelas li[data-clave]').forEach(li => {
+    const l = parte.lineas.find(x => claveLinea(x) === li.dataset.clave), m = li.querySelector('[data-campo=m3]'), h = li.querySelector('[data-campo=horas_riego]');
+    if (!l) return;
+    if (m) { const c = aguaLinea(l); m.placeholder = c ? '≈ ' + fmt(c) : 'm³'; }
+    if (h) { const r = r2(horasReloj(l)); h.placeholder = r ? fmt(r) + ' (reloj)' : 'Horas'; }
+  });
 }
 let reloj = null;
 function arrancarReloj() { pararReloj(); reloj = setInterval(() => { if (parte) { recalcular(); pintarActiva(); } }, 30000); }
@@ -441,9 +472,15 @@ function abrirParte(p) {
   $('bloqueCereal').classList.toggle('oculto', !t.cereal);
   $('bloqueTrat').classList.toggle('oculto', !t.tratamiento);
   $('bloqueTerceros').classList.toggle('oculto', !t.terceros);
-  $('tarjetaTrabajo').classList.toggle('oculto', !t.maquina && !t.cereal && !t.tratamiento && !t.terceros);
-  $('tarjetaProductos').classList.toggle('oculto', !t.tratamiento);
-  $('bloqueKilos').classList.toggle('oculto', !!t.tratamiento || !!t.terceros);
+  $('bloqueAbono').classList.toggle('oculto', !t.abonado);
+  $('bloqueRiego').classList.toggle('oculto', !t.regar);
+  $('tTrabajo').textContent = t.abonado ? 'Abonado' : t.regar ? 'Riego' : 'Trabajo';
+  $('tarjetaTrabajo').classList.toggle('oculto', !t.maquina && !t.cereal && !t.tratamiento && !t.terceros && !t.abonado && !t.regar);
+  $('tarjetaProductos').classList.toggle('oculto', !t.tratamiento && !t.abonado);
+  $('tProductos').textContent = t.abonado ? 'Abonos' : 'Productos';
+  $('btnAddProducto').textContent = t.abonado ? '＋ Añadir abono' : '＋ Añadir producto';
+  $('notaProd').classList.toggle('oculto', !!t.abonado); $('notaAbono').classList.toggle('oculto', !t.abonado);
+  $('bloqueKilos').classList.toggle('oculto', !!t.tratamiento || !!t.terceros || !!t.abonado || !!t.regar);
   if (!parte.productos) parte.productos = [];
   $('pProblema').value = parte.problema || ''; $('pFeno').value = parte.fenologico || '';
   $('kilosTxt').textContent = t.kilos;
@@ -467,6 +504,7 @@ function abrirParte(p) {
   pintarSelector('pTarea', parte.faena, 'Elegir tipo de tarea…');
   pintarSelector('pTipoTrabajo', parte.faena, 'Elegir tipo de trabajo…');
   pintarSelector('pEquipo', parte.maquina, 'Elegir maquinaria…');
+  pintarAR(); $('pCaudal').value = parte.caudal || '';
   pintarProductos();
   pintarRiego();
   recalcular();
@@ -487,7 +525,7 @@ function abrirParte(p) {
 }
 function pintarAvisoCurso() {
   const a = $('avisoCurso');
-  if (parte.estado === 'en_curso' && parte.fecha < hoy()) {
+  if (parte.estado === 'en_curso' && parte.fecha < hoy() && !tipoDe(parte).regar) {
     a.className = 'aviso viejo'; a.textContent = '⚠ Este parte es de otro día. Revisa las horas y pulsa "Terminar y enviar".';
   } else if (parte.estado === 'en_curso') {
     a.className = 'aviso curso'; a.textContent = 'PARTE EN CURSO · se guarda en el móvil y se envía al pulsar "Terminar y enviar"';
@@ -505,7 +543,7 @@ document.querySelectorAll('.selector').forEach(b => b.addEventListener('click', 
 
 function abrirSelector(lista) {
   selActual = lista;
-  $('selTitulo').textContent = { empresas: 'Empresa / cliente', faenas: 'Tipo Trabajo', clases: 'Máquina', cereales: 'Cereal', tareas: 'Tipo de tarea', tipotrabajo: 'Tipo Trabajo', inventario: 'Máquina',
+  $('selTitulo').textContent = SEL_AR[lista] ? SEL_AR[lista][3] : { abonos: 'Abono', empresas: 'Empresa / cliente', faenas: 'Tipo Trabajo', clases: 'Máquina', cereales: 'Cereal', tareas: 'Tipo de tarea', tipotrabajo: 'Tipo Trabajo', inventario: 'Máquina',
     equipos: 'Maquinaria', productos: 'Producto', fichas: 'Ver ficha oficial del producto', irParcela: '🧭 Ir a la parcela (Google Maps)', parajes: '🗺 Buscar paraje' + (muniNombre ? ' · ' + muniNombre : ''), parcelas: 'Parcela de ' + ((parte && parte.empresa) || '') }[lista];
   $('selBuscar').value = '';
   $('selBuscar').placeholder = lista === 'parajes' ? '🔎 Escribe el paraje (ej. Quimeras)…' : lista === 'inventario' ? '🔎 Escribe la clase (ej. Tractor)…' : 'Buscar…';
@@ -556,17 +594,17 @@ function pintarSel() {
       : '<li class="vacio">' + (listaCat('inventario').length ? 'Nada coincide con la búsqueda' : 'La lista está vacía: pide en la oficina que pulsen "Enviar listas al móvil"') + '</li>');
     return;
   }
-  const actual = { empresas: parte.empresa, faenas: parte.faena, clases: parte.clase, cereales: parte.cereal, tareas: parte.faena, tipotrabajo: parte.faena, equipos: parte.maquina }[selActual];
+  const actual = { empresas: parte.empresa, faenas: parte.faena, clases: parte.clase, cereales: parte.cereal, tareas: parte.faena, tipotrabajo: parte.faena, equipos: parte.maquina }[selActual] || (SEL_AR[selActual] ? parte[SEL_AR[selActual][0]] : undefined);
   const yaProd = new Set((parte.productos || []).map(x => String(x.id_producto)));
   const items = listaFiltrada(selActual).filter(x => !q || normal(x.nombre + ' ' + (x.cif || '') + ' ' + (x.registro || '')).includes(q));
-  const sub = x => selActual === 'productos'
+  const sub = x => selActual === 'abonos' ? [x.dosis ? usoTx(x.dosis) + ' por ha' : '', yaProd.has(String(x.id)) ? 'ya añadido' : ''].filter(Boolean).join(' · ') : selActual === 'productos'
     ? [x.registro ? 'Reg. ' + x.registro : '', x.dosis ? 'Dosis ' + usoTx(x.dosis) + '/ha' : '', yaProd.has(String(x.id)) ? 'ya añadido' : ''].filter(Boolean).join(' · ')
     : selActual === 'fichas' ? (x.registro ? '📄 Reg. ' + x.registro : 'Sin nº de registro (no hay ficha oficial)')
     : (x.localidad || '');
-  const sinNada = (selActual === 'clases' || selActual === 'equipos') && !q
+  const sinNada = (selActual === 'clases' || selActual === 'equipos' || selActual === 'abmaq') && !q
     ? `<li data-id="__ninguna" class="${actual ? '' : 'marcado'}"><div class="txt"><b>— Sin ${selActual === 'clases' ? 'máquina' : 'maquinaria'} —</b><span>Dejar en blanco</span></div></li>` : '';
   $('selLista').innerHTML = sinNada + (items.length ? items.map(x =>
-    `<li data-id="${x.id}" class="${x.nombre === actual || (selActual === 'productos' && yaProd.has(String(x.id))) ? 'marcado' : ''}"><div class="txt"><b>${esc(x.nombre)}</b>${sub(x) ? `<span>${esc(sub(x))}</span>` : ''}</div></li>`
+    `<li data-id="${x.id}" class="${x.nombre === actual || ((selActual === 'productos' || selActual === 'abonos') && yaProd.has(String(x.id))) ? 'marcado' : ''}"><div class="txt"><b>${esc(x.nombre)}</b>${sub(x) ? `<span>${esc(sub(x))}</span>` : ''}</div></li>`
   ).join('') : '<li class="vacio">' + (listaCat(selActual).length ? 'Nada coincide con la búsqueda' : 'La lista está vacía: pide en la oficina que pulsen "Enviar listas al móvil"') + '</li>');
 }
 $('selBuscar').addEventListener('input', pintarSel);
@@ -597,17 +635,20 @@ $('selLista').addEventListener('click', e => {
   }
   if (li.dataset.id === '__ninguna') {
     if (selActual === 'clases') { parte.clase = ''; pintarSelector('pClase', '', 'Elegir máquina…'); pintarSelector('pClaseT', '', 'Elegir máquina…'); }
+    else if (selActual === 'abmaq') { parte.maquina = ''; pintarAR(); }
     else { parte.maquina = ''; pintarSelector('pEquipo', '', 'Elegir maquinaria…'); }
     cerrarDlg('dlgSelector'); autoguardar(); return;
   }
   const x = listaCat(selActual).find(i => String(i.id) === li.dataset.id);
   if (selActual === 'fichas') { cerrarDlg('dlgSelector'); return abrirFicha(x.registro, x.nombre, x.ficha, x.id); }
-  if (selActual === 'productos') {
-    if (parte.productos.some(pr => String(pr.id_producto) === String(x.id))) { cerrarDlg('dlgSelector'); return toast('Ese producto ya está en el parte'); }
+  if (SEL_AR[selActual]) { parte[SEL_AR[selActual][0]] = x.nombre; pintarAR(); cerrarDlg('dlgSelector'); return autoguardar(); }
+  if (selActual === 'productos' || selActual === 'abonos') {
+    if (parte.productos.some(pr => String(pr.id_producto) === String(x.id))) { cerrarDlg('dlgSelector'); return toast((selActual === 'abonos' ? 'Ese abono' : 'Ese producto') + ' ya está en el parte'); }
     const pn = { id_producto: x.id, producto: x.nombre, registro: x.registro || '', dosis_ha: x.dosis ? +x.dosis : '' };
     parte.productos.push(pn);
     cerrarDlg('dlgSelector'); pintarProductos(); autoguardar();
-    abrirDosis(pn).then(si => si || setTimeout(() => { const inp = $('listaProductos').querySelector('li:last-child input'); if (inp && !inp.value) inp.focus(); }, 80));
+    const foco = () => setTimeout(() => { const inp = $('listaProductos').querySelector('li:last-child input'); if (inp && !inp.value) inp.focus(); }, 80);
+    if (selActual === 'abonos') foco(); else abrirDosis(pn).then(si => si || foco());
     return;
   }
   if (selActual === 'empresas') {
@@ -689,6 +730,8 @@ function listaFiltrada(lista) {
 // Máquinas y tipos de trabajo de este tipo de parte, tal como salen en la base (null: listas antiguas, sin esta información)
 function usoMaq() { const U = cat && cat.usomaq, t = parte && tipoDe(parte); return U && t ? (t.tratamiento ? U.tratamientos : t.terceros ? U.terceros : t.maquina ? U.maquinas : null) || null : null; }
 function listaCat(lista) {
+  if (SEL_AR[lista]) return listaAR(lista);
+  if (lista === 'abonos') return listaAbonos();
   const uso = usoMaq();
   if (uso && (lista === 'equipos' || lista === 'clases')) return uso.maquinas.map((x, i) => ({ id: 'm' + i, nombre: x.nombre }));
   if (uso && (lista === 'tareas' || lista === 'faenas' || lista === 'tipotrabajo')) return uso.trabajos.map((x, i) => ({ id: 't' + i, nombre: x }));
@@ -727,26 +770,28 @@ function abrirFicha(registro, nombre, ficha, id) {
 // --- productos del tratamiento (los mismos para todas las parcelas del parte) ---
 function haParte() { return parte.lineas.reduce((s, l) => s + (/^hect/i.test(l.unidad || '') ? (+l.cantidad || 0) : (+l.superficie || 0)), 0); }
 function pintarProductos() {
-  if (!tipoDe(parte).tratamiento) return;
+  const ab = !!tipoDe(parte).abonado;
+  if (!tipoDe(parte).tratamiento && !ab) return;
   const ro = soloLectura(), ha = haParte();
-  const av = ro ? () => [] : avisosProd;
+  const av = ro || ab ? () => [] : avisosProd;
   $('fenoVarios').classList.toggle('oculto', cultivosParte().length < 2);
   $('listaProductos').innerHTML = parte.productos.map((p, i) => `<li data-i="${i}">
-    <div class="txt"><b>${esc(p.producto)}</b><span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span>${p.uso ? `<span class="dz-uso">${esc(p.uso)}</span>` : ''}</div>
+    <div class="txt"><b>${esc(p.producto)}</b>${ab ? '' : `<span>${p.registro ? 'Reg. ' + esc(p.registro) : 'Sin nº de registro'}</span>`}${p.uso ? `<span class="dz-uso">${esc(p.uso)}</span>` : ''}</div>
     <div class="fila3">
-      <label class="dosis"><span>Dosis/ha</span><input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(p.dosis_ha)}" data-campo="dosis" ${ro ? 'disabled' : ''}></label>
+      <label class="dosis"><span>${ab ? 'Kg o litros/ha' : 'Dosis/ha'}</span><input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(p.dosis_ha)}" data-campo="dosis" ${ro ? 'disabled' : ''}></label>
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha ? usoTx(p.dosis_ha) : '—'}</b><small>1 ha</small></div>
       <div class="litros"><span>Litros/Kg</span><b>${p.dosis_ha && ha ? usoTx(Math.round(p.dosis_ha * ha * 1000) / 1000) : '—'}</b><small>${ha ? fmt(Math.round(ha * 100) / 100) + ' ha' : 'sin ha'}</small></div>
     </div>
     ${cajaAvisos(av(p))}
-    ${!ro && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
-    ${ro ? '' : '<button type="button" class="ficha" data-accion="cubaProd">🧮 Cuba</button>'}
-    ${p.registro ? '<button type="button" class="ficha" data-accion="fichaProd" aria-label="Ver ficha oficial">📄 Ficha</button>' : ''}
+    ${!ro && !ab && usosDeProd(p).length ? '<button type="button" class="ficha dz-bt" data-accion="dosisProd">🎯 Dosis</button>' : ''}
+    ${ro || ab ? '' : '<button type="button" class="ficha" data-accion="cubaProd">🧮 Cuba</button>'}
+    ${p.registro && !ab ? '<button type="button" class="ficha" data-accion="fichaProd" aria-label="Ver ficha oficial">📄 Ficha</button>' : ''}
     ${ro ? '' : '<button type="button" class="quitar" data-accion="quitarProd" aria-label="Quitar producto">✕</button>'}</li>`).join('') ||
-    `<li class="vacio">${ro ? 'Sin productos.' : 'Añade los productos que llevas en la cuba (puedes hacerlo en el almacén, antes de salir).'}</li>`;
+    `<li class="vacio">${ro ? ab ? 'Sin abonos.' : 'Sin productos.' : ab ? 'Añade el abono que echas y los kilos o litros por hectárea.' : 'Añade los productos que llevas en la cuba (puedes hacerlo en el almacén, antes de salir).'}</li>`;
   $('btnAddProducto').classList.toggle('oculto', ro);
 }
-$('btnAddProducto').addEventListener('click', () => abrirSelector('productos'));
+$('btnAddProducto').addEventListener('click', () => abrirSelector(tipoDe(parte).abonado ? 'abonos' : 'productos'));
+$('pCaudal').addEventListener('input', () => { parte.caudal = $('pCaudal').value === '' ? '' : Math.max(0, num($('pCaudal').value)); pintarAgua(); autoguardar(); });
 $('fichaCerrar').addEventListener('click', () => { cerrarDlg('dlgFicha'); $('fichaMarco').src = 'about:blank'; });
 $('listaProductos').addEventListener('change', e => {
   if (e.target.dataset.campo !== 'dosis') return;
@@ -826,7 +871,7 @@ function pintarActiva() {
   $('parcelaActiva').classList.toggle('oculto', !l || soloLectura());
   if (!l) return;
   const t = l.tramos[l.tramos.length - 1];
-  $('activaNombre').textContent = '⏱ Trabajando en ' + nombreParcela(l) + (l.paraje ? ' · ' + l.paraje : '');
+  $('activaNombre').textContent = (tipoDe(parte).regar ? '💧 Regando en ' : '⏱ Trabajando en ') + nombreParcela(l) + (l.paraje ? ' · ' + l.paraje : '');
   $('activaTiempo').textContent = 'desde las ' + hhmm(t.inicio) + ' · ' + duracion(horasLinea(l)) + ' en esta parcela';
   const bi = $('activaBusca'); let txt = '';
   if (l.id_parcela == null) {
@@ -862,6 +907,7 @@ function pintarParcelas() {
   }
   ul.innerHTML = parte.lineas.map(l => htmlParcela(l, l)).join('') ||
     (ro ? '<li class="nota">Sin parcelas.</li>' : '');
+  if (tipoDe(parte).regar) pintarAgua();
   // el recuadro "Trabajando en…" va justo debajo de la parcela en la que se trabaja
   const act = ul.querySelector('li.trabajando');
   if (act) { const h = document.createElement('li'); h.className = 'hueco-activa'; h.appendChild(CAJA_ACTIVA); act.after(h); }
@@ -885,13 +931,16 @@ function htmlParcela(p, linea) {
       <input type="number" inputmode="decimal" step="any" min="0" placeholder="${esHoras(linea.unidad) ? 'Horas' : 'Cantidad'}" value="${esc(linea.cantidad)}" data-campo="cantidad" ${ro ? 'disabled' : ''}>
       <select data-campo="unidad" ${ro ? 'disabled' : ''}>${unidades}</select></div>`}
     ${tipoDe(parte).maquina ? `<label class="kilos-linea">Kilos de esta parcela<input type="number" inputmode="decimal" step="any" min="0" placeholder="0" value="${esc(linea.kilos == null ? '' : linea.kilos)}" data-campo="kilos" ${ro ? 'disabled' : ''}></label>` : ''}
+    ${tipoDe(parte).regar ? `<div class="fila dos riego-linea">
+      <label>Horas de riego<input type="number" inputmode="decimal" step="any" min="0" placeholder="Horas" value="${esc(linea.horas_mano == null ? '' : linea.horas_mano)}" data-campo="horas_riego" ${ro ? 'disabled' : ''}></label>
+      <label>Agua gastada (m³)<input type="number" inputmode="decimal" step="any" min="0" placeholder="m³" value="${esc(linea.m3 == null ? '' : linea.m3)}" data-campo="m3" ${ro ? 'disabled' : ''}></label></div>` : ''}
     ${tieneMapa(linea) ? `<div class="mapas">
       <button type="button" data-accion="mapaCat">🗺 Mapa Catastro</button>
       <button type="button" data-accion="mapaGoogle">📍 Google Maps</button>
       ${linea.id_parcela != null ? `<button type="button" data-accion="entrada">📌 ${entradaDe(linea.id_parcela) ? 'Cambiar entrada' : 'Guardar entrada'}</button>` : ''}</div>` : ''}
     ${ro ? '' : `<div class="acciones">
       ${activa ? '' : `<button type="button" class="secundario" data-accion="empezar">▶ ${linea.tramos.length ? 'Volver aquí' : 'Empezar aquí'}</button>`}
-      <button type="button" class="lapiz" data-accion="horas">✎ Horas</button>
+      ${tipoDe(parte).regar ? '' : '<button type="button" class="lapiz" data-accion="horas">✎ Horas</button>'}
       <button type="button" class="quitar" data-accion="quitar" aria-label="Quitar parcela">✕</button></div>
     ${linea._editHoras ? `<div class="horas-mano"><input type="number" inputmode="decimal" step="0.25" min="0" placeholder="Horas reales (ej. 2,5)" value="${esc(linea.horas_mano == null ? '' : linea.horas_mano)}" data-campo="horas_mano">
       <button type="button" class="mini" data-accion="horasok">Guardar</button></div>` : ''}`}
@@ -981,6 +1030,10 @@ $('formTerminar').addEventListener('submit', e => {
   const l = terOpc.linea, t = l.tramos[l.tramos.length - 1];
   const [hh, mm] = $('terHora').value.split(':').map(Number);
   const fin = new Date(t.inicio); fin.setHours(hh, mm, 0, 0);
+  if (tipoDe(parte).regar) {          // un riego puede acabar al día siguiente o después: la última vez que fueron esas horas
+    fin.setTime(Date.now()); fin.setHours(hh, mm, 0, 0);
+    if (fin > new Date(Date.now() + 60000)) fin.setDate(fin.getDate() - 1);
+  }
   const err = msg => { $('terError').textContent = msg; $('terError').classList.remove('oculto'); };
   if (isNaN(fin)) return err('Pon la hora.');
   if (fin < new Date(t.inicio) && fin > new Date(new Date(t.inicio).getTime() - 60000)) fin.setTime(new Date(t.inicio).getTime()); // mismo minuto
@@ -1009,7 +1062,7 @@ function distancia(a1, o1, a2, o2) {
 }
 function vigilar() {
   pararVigilancia();
-  if (!('geolocation' in navigator) || !lineaActiva()) return;
+  if (!('geolocation' in navigator) || !lineaActiva() || tipoDe(parte).regar) return;   // el riego se deja puesto: no avisa al alejarse
   vigila = navigator.geolocation.watchPosition(pos => {
     const l = parte && lineaActiva(); if (!l || l.lat == null) return;
     const c = pos.coords; if (c.accuracy > 60) return;
@@ -1106,6 +1159,10 @@ $('listaParcelas').addEventListener('change', e => {
     else if (/^hect/i.test(l.unidad) && (l.cantidad === '' || l.cantidad_auto) && l.superficie) { l.cantidad = num(l.superficie); l.cantidad_auto = false; }
     else if (l.cantidad_auto) { l.cantidad = ''; l.cantidad_auto = false; }
     if (tipoDe(parte).maquina || tipoDe(parte).terceros) BD.leer('ultimosValores').then(u => BD.guardar('ultimosValores', Object.assign(u || {}, { unidad: l.unidad })));
+  } else if (e.target.dataset.campo === 'horas_riego') {
+    l.horas_mano = e.target.value === '' ? null : Math.max(0, num(e.target.value));
+  } else if (e.target.dataset.campo === 'm3') {
+    l.m3 = e.target.value === '' ? '' : Math.max(0, num(e.target.value));
   } else if (e.target.dataset.campo === 'kilos') {
     l.kilos = e.target.value === '' ? '' : Math.max(0, num(e.target.value));
   } else {
@@ -1286,6 +1343,7 @@ function leerFormulario() {
   parte.fecha = $('pFecha').value;
   parte.observaciones = $('pObs').value.trim();
   if (tipoDe(parte).tratamiento) { parte.problema = $('pProblema').value.trim(); parte.fenologico = $('pFeno').value; }
+  if (tipoDe(parte).regar) parte.caudal = $('pCaudal').value === '' ? '' : Math.max(0, num($('pCaudal').value));
   recalcular();
 }
 async function recordarValores() {
@@ -1294,6 +1352,7 @@ async function recordarValores() {
   const t = tipoDe(parte);
   await BD.guardar('ultimosValores', Object.assign(prev, t.maquina ? { clase: parte.clase, unidad: ultU || prev.unidad } : t.terceros ? { clase: parte.clase, unidad: ultU || prev.unidad } : {},
     t.cereal && parte.cereal ? { cereal: parte.cereal, riego: parte.riego || '' } : {},
+    t.abonado && parte.maquina ? { abmaq: parte.maquina } : {}, t.regar ? { sistema: parte.sistema || '', origen: parte.origen || '' } : {},
     t.tratamiento && parte.maquina ? { equipo: parte.maquina } : {}));
 }
 
@@ -1326,6 +1385,9 @@ $('btnTerminar').addEventListener('click', async () => {
   if (tipoDe(parte).cereal && !parte.riego) faltan.push('si es secano o riego');
   if (tipoDe(parte).tratamiento && !parte.faena) faltan.push('el tipo de tarea');
   if (tipoDe(parte).tratamiento && !parte.productos.length) faltan.push('algún producto');
+  if (tipoDe(parte).abonado && !parte.abtipo) faltan.push('el tipo de abonado');
+  if (tipoDe(parte).abonado && !parte.productos.length && listaAbonos().length) faltan.push('algún abono');
+  if (tipoDe(parte).regar && !parte.sistema) faltan.push('el sistema de riego');
   if (faltan.length) { toast('Falta ' + faltan.join(', ')); return; }
   if (parte.fecha > hoy()) { toast('La fecha no puede ser posterior a hoy'); return; }
   if (!parte.lineas.length && !confirm('No has apuntado ninguna parcela. ¿Terminar igualmente?')) return;
@@ -1341,8 +1403,9 @@ $('btnTerminar').addEventListener('click', async () => {
   parte.activa = null;
   recalcular();
   if ((parte.lineas.some(l => l.cantidad === '') || (unaParcela() && !parte.lineas.length && !tcDato().cantidad)) && !confirm(unaParcela() ? 'Falta poner la cantidad. ¿Enviar igualmente?' : 'Hay parcelas sin cantidad. ¿Enviar igualmente?')) return;
-  if (tipoDe(parte).tratamiento && parte.productos.some(p => p.dosis_ha === '' || p.dosis_ha == null) &&
-      !confirm('Hay productos sin dosis por hectárea. ¿Enviar igualmente?')) return;
+  if (tipoDe(parte).regar && parte.lineas.some(l => !horasLinea(l) && !+l.m3) && !confirm('Hay parcelas sin horas de riego ni agua gastada. ¿Enviar igualmente?')) return;
+  if ((tipoDe(parte).tratamiento || tipoDe(parte).abonado) && parte.productos.some(p => p.dosis_ha === '' || p.dosis_ha == null) &&
+      !confirm(tipoDe(parte).abonado ? 'Hay abonos sin los kilos o litros por hectárea. ¿Enviar igualmente?' : 'Hay productos sin dosis por hectárea. ¿Enviar igualmente?')) return;
   if (enCurso()) {
     parte.hora_inicio = primeraHora(parte) || hhmm(parte.creado_movil || ahora);
     parte.hora_fin = hhmm(ahora);

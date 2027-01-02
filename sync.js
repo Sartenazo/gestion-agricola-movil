@@ -21,6 +21,7 @@
       tareas: ord(d.cat_tareas, 'nombre'),
       maquinas: ord(d.cat_maquinas, 'nombre'),
       usomaq: d.cat_usomaq || null,   // máquinas y tipos de trabajo de cada pantalla, ya preparados por la base
+      abono: d.cat_abono || null,     // listas de Abonado y Riegos (tipo, forma, sistema, origen del agua y maquinaria)
       trabajos: ord(d.cat_trabajos, 'nombre'),   // tipos de trabajo de Trabajos con máquinas
       maqtipos: ord(d.cat_maqtipos, 'nombre'),   // máquinas de Trabajos con máquinas y Trabajos a terceros
       tipotrabajo: ord(d.cat_tipotrabajo, 'nombre'),
@@ -259,6 +260,13 @@
     };
   }
 
+  // Riego que acaba otro día: la fecha del último día (vacía si es el mismo)
+  function ultimoDia(p) {
+    const f = (p.lineas || []).flatMap(l => l.tramos || []).map(t => t.fin).filter(Boolean).sort().pop(); if (!f) return '';
+    const x = new Date(f), s = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    return s > p.fecha ? s : '';
+  }
+
   // Lo que viaja a la nube (sin campos internos de la app)
   function aEnvio(p) {
     return {
@@ -269,6 +277,8 @@
       fenologico: new Set((p.lineas || []).map(l => l.tipo_cultivo).filter(Boolean)).size > 1 ? '' : p.fenologico || '',   // estado del cultivo: solo si es uno
       productos: (p.productos || []).map((x, i) => ({ orden: i + 1, id_producto: x.id_producto == null ? '' : x.id_producto,
         producto: x.producto, registro: x.registro || '', dosis_ha: x.dosis_ha === '' || x.dosis_ha == null ? '' : x.dosis_ha })),
+      ...(p.tipo === 'abonado' ? { abtipo: p.abtipo || '', abforma: p.abforma || '' } : {}),
+      ...(p.tipo === 'riego' ? { sistema: p.sistema || '', origen: p.origen || '', caudal: p.caudal || '', hasta: ultimoDia(p) } : {}),
       observaciones: p.observaciones || '',
       lat: p.gps ? p.gps.lat : '', lon: p.gps ? p.gps.lon : '',
       gps_precision_m: p.gps ? p.gps.precision : '', gps_fecha: p.gps ? p.gps.fecha : '',
@@ -280,6 +290,7 @@
         tipo_cultivo: l.tipo_cultivo || '', superficie: l.superficie == null ? '' : l.superficie,
         sigpac: l.sigpac || '', cantidad: l.cantidad === '' || l.cantidad == null ? '' : l.cantidad,
         unidad: l.unidad || '', tipo_cereal: l.tipo_cereal || p.cereal || '', cereal: l.cereal || p.riego || '',
+        ...(p.tipo === 'riego' ? { m3: l.m3 == null ? '' : l.m3 } : {}),
         kilos: l.kilos === '' || l.kilos == null ? '' : l.kilos,
         observaciones: (l.observaciones || '') + (l.catastro ? ' · Catastro RC ' + l.catastro.rc + (l.catastro.municipio ? ' · ' + l.catastro.municipio : '') : '') +
           (l.aviso_catastro ? ' · AVISO GPS: ' + l.aviso_catastro : ''),
